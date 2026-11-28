@@ -29,6 +29,7 @@ model User {
   communities        CommunityMember[]
   postlikes          Postlike[]
   posts              Post[]
+  savedPosts         SavedPost[]
 
   @@map("users")
 }
@@ -44,6 +45,7 @@ model Post {
   comments    Comment[]
   hashtags    PostHashtag[]
   likes       Postlike[]
+  saves       SavedPost[]
   author      User          @relation(fields: [authorId], references: [id])
   community   Community?    @relation(fields: [communityId], references: [id])
 
@@ -91,6 +93,19 @@ model Postlike {
 
   @@id([userId, postId])
   @@map("post_likes")
+}
+
+model SavedPost {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt])
+  @@index([postId])
+  @@map("saved_posts")
 }
 
 model Comment {

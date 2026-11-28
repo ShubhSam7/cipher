@@ -4,7 +4,9 @@ import { apiFetch } from "@/lib/apiFetch";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
+import { useUiStore } from "@/lib/store/uiStore";
+import { toneFor } from "@/lib/avatar";
 import { postLikeSchema } from "@/lib/validation/posts";
 import type { PostDTO } from "@/lib/posts";
 import { cn } from "@/lib/utils";
@@ -15,6 +17,8 @@ const CLAMP_CHARS = 320;
 
 interface PostCardProps {
   post: PostDTO;
+  // Called after the viewer unsaves the post, e.g. to drop it from the Saved list.
+  onUnsave?: () => void;
   // On the post page the card is the page itself, so it shouldn't link to itself.
   isDetail?: boolean;
 }
@@ -35,7 +39,7 @@ function PostContent({ content }: { content: string }) {
   );
 }
 
-export default function PostCard({ post, isDetail = false }: PostCardProps) {
+export default function PostCard({ post, isDetail = false, onUnsave }: PostCardProps) {
   const [likes, setLikes] = useState(post.likeCount);
   const [isLiked, setIsLiked] = useState(post.isLikedByUser);
   const [isLoading, setIsLoading] = useState(false);
@@ -70,6 +74,32 @@ export default function PostCard({ post, isDetail = false }: PostCardProps) {
     }
   };
 
+  const [isSaved, setIsSaved] = useState(post.isSavedByUser);
+  const [saving, setSaving] = useState(false);
+  const refreshSaved = useUiStore(state => state.refreshSaved);
+  const handleSave = async () => {
+    if (saving) return;
+    const next = !isSaved;
+    setSaving(true);
+    setIsSaved(next);
+    try {
+      const response = await apiFetch("/api/v1/saved", {
+        method: next ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postLikeSchema.parse({ postId: post.id })),
+      });
+      if (!response.ok) throw new Error();
+      refreshSaved();
+      if (!next) onUnsave?.();
+      toast.success(next ? "Saved" : "Removed from saved");
+    } catch {
+      setIsSaved(!next);
+      toast.error("Couldn't update saved posts. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleShare = async () => {
     const url = new URL(href, window.location.origin).toString();
     try {
@@ -85,47 +115,35 @@ export default function PostCard({ post, isDetail = false }: PostCardProps) {
   };
 
   return (
-    <article
-      className={cn(
-        "post-entry",
-        isDetail && "post-entry--detail"
-      )}
-    >
+    <article className={cn("card", !isDetail && "card--linked", isDetail && "post-entry--detail")}>
       {!isDetail && (
-        <Link href={href} className="absolute inset-0" aria-label={`Open post by ${author}`} />
+        <Link href={href} className="absolute inset-0 rounded-2xl" aria-label={`Open post by ${author}`} />
       )}
 
-      <header className="mb-4 flex min-w-0 items-start gap-3">
-        <UserAvatar handle={post.author.user_handle} src={post.author.avatar} />
-        <div className="min-w-0 flex-1">
-          <p className="post-meta flex flex-wrap items-center">
-            {post.community && <><Link href={`/c/${post.community.slug}`} data-tone="peach" className="relative z-10 chip chip--interactive">c/{post.community.name}</Link><span>•</span></>}
-            <Link href={`/u/${post.author.user_handle}`} className="relative z-10 hover:underline">u/{post.author.user_handle}</Link><span>•</span>
-            <RelativeTime date={post.createdAt} className="text-muted-foreground" />
-          </p>
-        </div>
+      <header className="card-head">
+        <UserAvatar handle={post.author.user_handle} src={post.author.avatar} size="sm" />
+        <p className="card-meta">
+          <Link href={`/u/${post.author.user_handle}`} className="handle relative z-10">u/{post.author.user_handle}</Link>
+          {post.community && <><span aria-hidden>·</span><Link href={`/c/${post.community.slug}`} className="community-chip relative z-10"><span className="tone-dot" data-tone={toneFor(post.community.slug)} aria-hidden />c/{post.community.slug}</Link></>}
+          <RelativeTime date={post.createdAt} className="text-muted-foreground" />
+        </p>
       </header>
 
-      <p
-        className={cn(
-          "post-body mb-2 whitespace-pre-wrap break-words",
-          isLong && !expanded && "line-clamp-6"
-        )}
-      >
+      <p className={cn("card-body", isLong && !expanded && "line-clamp-6")}>
         <PostContent content={post.content} />
       </p>
       {isLong && !isDetail && (
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="relative z-10 mb-2 text-sm font-medium text-brand hover:underline"
+          className="relative z-10 mb-1 text-sm font-medium text-brand hover:underline"
           aria-expanded={expanded}
         >
           {expanded ? "Show less" : "Show more"}
         </button>
       )}
 
-      <div className="post-actions relative z-10 -ml-2 flex w-fit max-w-full flex-wrap items-center">
+      <div className="card-actions relative z-10">
         <button
           type="button"
           onClick={handleLike}
@@ -134,32 +152,24 @@ export default function PostCard({ post, isDetail = false }: PostCardProps) {
           data-pop={pop}
           onAnimationEnd={() => setPop(false)}
           aria-label={`${isLiked ? "Unlike" : "Like"} post, ${likes} ${likes === 1 ? "like" : "likes"}`}
-          className={cn(
-            "post-action flex items-center gap-2 transition-colors disabled:opacity-60",
-            isLiked ? "text-brand" : "text-muted-foreground hover:text-brand"
-          )}
+          className="card-action disabled:opacity-60"
         >
-          <Heart className={cn("h-5 w-5", isLiked && "fill-current")} aria-hidden />
-          <span className="text-sm font-medium">{likes}</span>
+          <Heart className={cn(isLiked && "fill-current")} aria-hidden />
+          <span className="mono">{likes}</span>
         </button>
-
         <Link
           href={`${href}#comments`}
           aria-label={`${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}`}
-          className="post-action flex items-center gap-2 transition-colors"
+          className="card-action"
         >
-          <MessageCircle className="h-5 w-5" aria-hidden />
-          <span className="text-sm font-medium">{post.commentCount}</span>
+          <MessageCircle aria-hidden />
+          <span className="mono">{post.commentCount}</span>
         </Link>
-
-        <button
-          type="button"
-          onClick={handleShare}
-          aria-label="Share post"
-          className="post-action flex items-center gap-2 transition-colors"
-        >
-          <Share2 className="h-5 w-5" aria-hidden />
-          <span className="hidden text-sm font-medium sm:inline">Share</span>
+        <button type="button" onClick={handleSave} disabled={saving} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save post"} className="card-action">
+          <Bookmark className={cn(isSaved && "fill-current")} aria-hidden />
+        </button>
+        <button type="button" onClick={handleShare} aria-label="Share post" className="card-action">
+          <Share2 aria-hidden />
         </button>
       </div>
     </article>

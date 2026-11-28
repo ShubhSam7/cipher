@@ -3,6 +3,7 @@ import SessionSync from "@/components/SessionSync";
 import TopBar from "@/components/feed/TopBar";
 import Sidebar from "@/components/feed/Sidebar";
 import CreatePostModal from "@/components/feed/CreatePostModal";
+import SearchDialog from "@/components/home/SearchDialog";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </main>
       </div>
       <CreatePostModal />
+      <SearchDialog />
     </div>
   );
 }

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApi } from "@/lib/hooks/useApi";
 import { useUiStore } from "@/lib/store/uiStore";
+import { toneFor } from "@/lib/avatar";
 import type { CommunityDTO } from "@/lib/validation/communities";
-import { CommunityMark } from "@/components/communities/CommunityMark";
 import { cn } from "@/lib/utils";
 
 export default function JoinedCommunities({ onNavigate }: { onNavigate?: () => void }) {
@@ -17,17 +17,17 @@ export default function JoinedCommunities({ onNavigate }: { onNavigate?: () => v
   const joined = data?.communities.filter(community => community.isMember) ?? [];
 
   return <section className="sidebar-joined" aria-labelledby={id}>
-    <h2 id={id} className="section-label sidebar-label">Communities</h2>
-    {error ? <div className="sidebar-label nav-label"><p className="metadata">Couldn’t load communities.</p><button type="button" className="text-action" onClick={refresh}>Try again</button></div>
-      : !data ? <p className="metadata sidebar-label nav-label" role="status">Loading communities…</p>
-      : joined.length ? <ul className="space-y-1">{joined.map(community => {
+    <h2 id={id} className="side-heading"><span>Communities</span>{joined.length > 0 && <span className="mono">{joined.length}</span>}</h2>
+    {error ? <div className="px-2.5"><p className="metadata">Couldn’t load communities.</p><button type="button" className="text-action" onClick={refresh}>Try again</button></div>
+      : !data ? <p className="metadata px-2.5" role="status">Loading…</p>
+      : joined.length ? <ul className="space-y-0.5">{joined.map(community => {
         const href = `/c/${encodeURIComponent(community.slug)}`;
         const active = pathname === href;
-        return <li key={community.id}><Link href={href} prefetch={false} onClick={onNavigate} title={`c/${community.name}`} aria-label={`c/${community.name}`} aria-current={active ? "page" : undefined} data-tone="peach" className={cn("nav-link flex min-w-0 items-center gap-3", active && "nav-link--active")}>
-          <CommunityMark slug={community.slug} name={community.name} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs" />
-          <span className="nav-label min-w-0 truncate">{community.name}</span>
+        return <li key={community.id}><Link href={href} prefetch={false} onClick={onNavigate} title={`c/${community.name}`} aria-current={active ? "page" : undefined} className={cn("nav-link flex min-w-0 items-center gap-3", active && "nav-link--active")}>
+          <span className="tone-dot" data-tone={toneFor(community.slug)} aria-hidden />
+          <span className="nav-label min-w-0 truncate">c/{community.slug}</span>
         </Link></li>;
       })}</ul>
-      : <p className="metadata sidebar-label nav-label">Your joined communities will appear here.</p>}
+      : <p className="metadata px-2.5"><Link href="/community" className="underline underline-offset-4" onClick={onNavigate}>Join a community</Link> to see it here.</p>}
   </section>;
 }

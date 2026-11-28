@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { withAuth } from "@/lib/withAuth";
 import { segment, HttpError } from "@/lib/route";
 import { voteSchema } from "@/lib/validation/polls";
+import { pollDTO, pollInclude } from "@/lib/polls";
+import { cacheKeys, invalidateCached } from "@/lib/cache";
 export const POST = withAuth(async (req, session) => {
   const { optionIds } = voteSchema.parse(await req.json());
   const id = segment(req, "polls");
@@ -18,5 +20,8 @@ export const POST = withAuth(async (req, session) => {
     await tx.pollBallot.create({ data: { userId: session.userId, pollId: id,
       votes: { create: optionIds.map(optionId => ({ optionId })) } } });
   });
-  return NextResponse.json({ success: true });
+  // The voter's cached feed pages still show the poll as unvoted.
+  await invalidateCached(cacheKeys.feedPages(session.userId));
+  const poll = await prisma.poll.findUniqueOrThrow({ where: { id }, include: pollInclude(session.userId) });
+  return NextResponse.json({ success: true, poll: pollDTO(poll) });
 });

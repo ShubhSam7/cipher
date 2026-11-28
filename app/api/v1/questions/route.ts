@@ -7,6 +7,7 @@ import { paginationSchema, tagSchema } from "@/lib/validation/posts";
 import { extractHashtags } from "@/lib/posts";
 import { questionFilterSchema, searchSchema } from "@/lib/validation/search";
 import { escapeSearchPattern } from "@/lib/search";
+import { bumpVersion, cacheKeys } from "@/lib/cache";
 export const GET = withAuth(async req => {
   const params = new URL(req.url).searchParams;
   const { cursor, limit } = paginationSchema.parse({ cursor: params.get("cursor") ?? undefined, limit: params.get("limit") ?? undefined });
@@ -38,5 +39,6 @@ export const POST = withAuth(async (req, session) => {
     }
     return tx.question.findUniqueOrThrow({ where: { id: created.id }, include: questionInclude });
   });
+  await bumpVersion(cacheKeys.feedVersion);
   return NextResponse.json({ question: questionDTO(question) }, { status: 201 });
 });

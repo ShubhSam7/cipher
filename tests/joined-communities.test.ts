@@ -11,11 +11,11 @@ vi.mock("@/lib/hooks/useApi", () => ({ useApi: () => ({ data: { communities: [
 ] }, error: null, refresh: () => {} }) }));
 import NavList from "@/components/nav/NavList";
 
-test("joined communities appear in their own section after About", () => {
+test("joined communities appear in their own section after the main links", () => {
   const html = renderToStaticMarkup(createElement(NavList));
-  expect(html.indexOf('class="sidebar-joined"')).toBeGreaterThan(html.indexOf('href="/about"'));
-  expect(html).toContain(">Communities</h2>");
+  expect(html.indexOf('class="sidebar-joined"')).toBeGreaterThan(html.indexOf('href="/saved"'));
+  expect(html).toMatch(/<h2[^>]*><span>Communities<\/span>/);
   expect(html).toContain('href="/c/photo-club"');
-  expect(html).toContain('aria-label="c/Photography" aria-current="page"');
+  expect(html).toContain('title="c/Photography" aria-current="page"');
   expect(html).not.toContain('href="/c/chess"');
 });
