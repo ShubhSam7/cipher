@@ -37,7 +37,7 @@ function QuickPoll() {
       <h2 id="quick-poll" className="rail-label"><span>Quick poll of the day</span><span className="tone-dot" aria-hidden /></h2>
       {error ? <p className="metadata">Couldn’t load polls.</p>
         : !data ? <div className="space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
-        : poll ? <PollStreamCard key={poll.id} poll={poll} compact />
+        : poll ? <PollStreamCard key={poll.id} poll={poll} variant="compact" />
         : <p className="metadata">No open polls. Start one from the Poll tab.</p>}
     </section>
   );

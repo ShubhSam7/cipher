@@ -37,6 +37,7 @@ beforeEach(() => {
   state.db.poll.findUnique.mockResolvedValue(rawPoll());
   state.db.poll.findUniqueOrThrow.mockResolvedValue(rawPoll());
   state.db.poll.count.mockResolvedValue(0);
+  state.db.poll.findFirst.mockResolvedValue({ id: "poll" });
   state.db.pollBallot.findUnique.mockResolvedValue(null);
   state.db.pollBallot.create.mockResolvedValue({});
   state.db.user.findUnique.mockResolvedValue(user()); state.db.user.findUniqueOrThrow.mockResolvedValue(user());

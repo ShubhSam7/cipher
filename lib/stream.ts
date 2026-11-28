@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { findPosts } from "@/lib/feed";
 import { postWhere } from "@/lib/posts";
-import { pollDTO, pollInclude } from "@/lib/polls";
+import { pollDTO, pollInclude, pollWhere } from "@/lib/polls";
 import { questionDTO, questionInclude } from "@/lib/questions";
 import { escapeSearchPattern } from "@/lib/search";
 import { trendingTags } from "@/lib/trending";
@@ -53,8 +53,9 @@ function questionFilter({ tags, q, since }: Filters): Prisma.QuestionWhereInput 
   };
 }
 
-function pollFilter({ q, since }: Filters): Prisma.PollWhereInput {
+function pollFilter({ userId, q, since }: Filters): Prisma.PollWhereInput {
   return {
+    ...pollWhere(userId),
     ...(q ? { question: { contains: escapeSearchPattern(q), mode: "insensitive" } } : {}),
     ...(since ? { createdAt: { gte: since } } : {}),
   };

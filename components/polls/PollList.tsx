@@ -1,32 +1,83 @@
 "use client";
-import { X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { Plus } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
 import { useAuthStore } from "@/lib/store/authStore";
-import { apiJSON, jsonBody } from "@/lib/apiFetch";
-import { pollSchema, type PollDTO } from "@/lib/validation/polls";
-import PollCard from "./PollCard";
-import { PageHeader } from "@/components/PageHeader";
+import type { PollDTO } from "@/lib/validation/polls";
+import PollStreamCard from "@/components/home/PollStreamCard";
+import CreatePollDialog, { type PollDraft } from "./CreatePollDialog";
 import { EmptyState } from "@/components/EmptyState";
 import ResourceState from "@/components/ResourceState";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/input";
-import Field from "@/components/auth/Field";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+
+type Tab = "active" | "ended" | "mine";
+const TEMPLATES: (PollDraft & { label: string })[] = [
+  { label: "Mess dinner rating today?", question: "Mess dinner rating today?", communitySlug: "hostel", options: ["Loved it", "It was okay", "Skipped it", "Never again"] },
+  { label: "Best spot to study before end-sems?", question: "Best spot to study before end-sems?", communitySlug: "academics", options: ["Central library", "Reading room", "Hostel room", "Canteen corner"] },
+  { label: "Weekend movie night pick?", question: "Weekend movie night pick?", options: ["Action", "Comedy", "Horror", "Anime"] },
+];
+
 export default function PollList({ admin = false }: { admin?: boolean }) {
-  const { data, error, refresh } = useApi<{ polls: PollDTO[] }>("/api/v1/polls");
+  const { data, error, refresh } = useApi<{ polls: PollDTO[]; votesCast: number }>("/api/v1/polls");
   const userId = useAuthStore(state => state.user?.id);
-  const [open, setOpen] = useState(false);
-  const [options, setOptions] = useState(["", ""]);
-  const [duration, setDuration] = useState("1d");
-  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("active");
+  const [draft, setDraft] = useState<PollDraft | null>(null);
   useEffect(() => { const timer = setInterval(refresh, 30000); return () => clearInterval(timer); }, [refresh]);
-  return <div className="page-stack" data-tone="lavender"><PageHeader title="Polls" tone="lavender" doodle="Burst" description="Have your say. Vote to see where campus stands." action={<Button onClick={() => setOpen(true)}>Create poll</Button>}/>{!data || error ? <ResourceState error={error} retry={refresh} /> : <>{[false, true].map(ended => <section key={String(ended)} className="space-y-4" aria-label={ended ? "Ended polls" : "Active polls"}><h2 className="section-title">{ended ? "Ended" : "Active"}</h2>{data.polls.filter(poll => poll.ended === ended).length ? data.polls.filter(poll => poll.ended === ended).map(poll => <PollCard key={poll.id} poll={poll} admin={admin || poll.creator.id === userId} onChange={refresh} />) : <EmptyState tone="lavender" doodle="Burst" title={ended ? "No ended polls yet." : "No active polls."}/>}</section>)}</>}
-    <Dialog open={open} onOpenChange={value => !busy && setOpen(value)}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>New poll</DialogTitle><DialogDescription>Voters see live results once they vote. You can end or delete your poll at any time.</DialogDescription></DialogHeader><form className="space-y-4 p-6" onSubmit={async event => {
-      event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true);
-      try { const custom = form.get("endsAt") as string; const input = pollSchema.parse({ question: form.get("question"), options, allowMultiple: form.get("multiple") === "on", duration, ...(duration === "custom" ? { endsAt: new Date(custom).toISOString() } : {}) }); await apiJSON("/api/v1/polls", jsonBody("POST", input)); setOpen(false); setOptions(["", ""]); refresh(); toast.success("Poll created"); }
-      catch (error) { toast.error(error instanceof Error ? error.message : "Request failed"); } finally { setBusy(false); }
-    }}><Field id="question" label="Question">{aria => <Input {...aria} name="question" required maxLength={200} />}</Field><fieldset className="space-y-2"><legend className="font-medium">Options</legend>{options.map((option, index) => <div key={index} className="flex gap-2"><Input aria-label={`Option ${index + 1}`} value={option} onChange={event => setOptions(previous => previous.map((value, position) => position === index ? event.target.value : value))} required maxLength={120} /><Button type="button" variant="outline" aria-label={`Remove option ${index + 1}`} disabled={options.length <= 2} onClick={() => setOptions(previous => previous.filter((_, position) => position !== index))}><X className="h-4 w-4" aria-hidden /></Button></div>)}<Button type="button" variant="outline" disabled={options.length >= 10} onClick={() => setOptions(previous => [...previous, ""])}>Add option</Button></fieldset><label className="flex gap-2"><input type="checkbox" name="multiple" />Allow multiple choices</label><label htmlFor="duration" className="block">Duration</label><select id="duration" className="control-select" value={duration} onChange={event => setDuration(event.target.value)}>{["1h", "1d", "3d", "7d", "custom"].map(value => <option key={value}>{value}</option>)}</select>{duration === "custom" && <Field id="endsAt" label="End time (within 30 days)">{aria => <Input {...aria} type="datetime-local" name="endsAt" required />}</Field>}<Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create poll"}</Button></form></DialogContent></Dialog>
-  </div>;
+
+  const polls = data?.polls ?? [];
+  const groups: Record<Tab, PollDTO[]> = {
+    active: polls.filter(poll => !poll.ended),
+    ended: polls.filter(poll => poll.ended),
+    mine: polls.filter(poll => poll.hasVoted),
+  };
+  const tabs: { value: Tab; label: string }[] = [{ value: "active", label: "Active" }, { value: "ended", label: "Ended" }, { value: "mine", label: "My Votes" }];
+  const empty = { active: { title: "No active polls.", body: "Start one, or pick a quick-start template." }, ended: { title: "No ended polls yet.", body: "Closed polls and their final results land here." }, mine: { title: "You haven’t voted yet.", body: "Polls you vote on show up here." } }[tab];
+
+  return (
+    <div className="home-grid">
+      <div className="home-main" data-tone="peach">
+        <header className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="flex items-center gap-2.5 text-[28px] font-bold leading-tight tracking-tight">Polls <span className="tone-dot h-2 w-2" aria-hidden /></h1>
+            <p className="mt-1 text-sm text-muted-foreground">Vote anonymously to see where campus stands.</p>
+          </div>
+          <Button size="sm" className="min-h-10 shrink-0" onClick={() => setDraft({ question: "", options: ["", ""] })}><Plus size={16} aria-hidden />Create poll</Button>
+        </header>
+
+        <div className="filter-bar" role="tablist" aria-label="Polls">
+          <div className="pill-row">
+            {tabs.map(item => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} className="pill" onClick={() => setTab(item.value)}>
+              {item.value === "active" && <span className="tone-dot" aria-hidden />}{item.label}<span className="mono text-xs text-muted-foreground">{data ? groups[item.value].length : ""}</span>
+            </button>)}
+          </div>
+        </div>
+
+        {!data || error ? <ResourceState error={error} retry={refresh} /> : groups[tab].length
+          ? <div className="stream">{groups[tab].map(poll => <PollStreamCard key={`${poll.id}:${poll.voteCount}:${poll.hasVoted}:${poll.ended}`} poll={poll} variant="page"
+              canManage={admin || poll.creator.id === userId} onChange={refresh} />)}</div>
+          : <EmptyState tone="peach" doodle="Burst" title={empty.title} body={empty.body} />}
+      </div>
+
+      <aside className="home-rail" aria-label="Campus pulse" data-tone="peach">
+        <p className="rail-label mb-0 px-1"><span>Campus pulse</span><span className="live-tag">Live</span></p>
+        <div className="stat-tiles">
+          <div className="stat-tile"><p className="metadata">Active polls</p><p className="stat-value mono">{data ? groups.active.length : "–"}</p></div>
+          <div className="stat-tile"><p className="metadata">Votes cast</p><p className="stat-value mono text-[var(--tone-peach-ink)]">{data ? data.votesCast : "–"}</p></div>
+        </div>
+        <section className="rail-card" aria-labelledby="templates">
+          <h2 id="templates" className="rail-label">Quick-start templates</h2>
+          <p className="metadata mb-3">Pick a campus starter to pre-fill a new poll in one click.</p>
+          <ul className="space-y-2">{TEMPLATES.map(template => <li key={template.label}>
+            <button type="button" className="template-btn" onClick={() => setDraft(template)}>
+              <span className="min-w-0"><span className="block text-sm font-medium">{template.label}</span><span className="metadata block text-xs">{template.communitySlug ? `c/${template.communitySlug}` : "Campus-wide"} · {template.options.length} options</span></span>
+              <Plus size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+            </button>
+          </li>)}</ul>
+        </section>
+        <p className="rail-card rail-foot">100% pseudonymous · 1 vote per IIITN student</p>
+      </aside>
+
+      <CreatePollDialog draft={draft} onClose={poll => { setDraft(null); if (poll) { setTab("active"); refresh(); } }} />
+    </div>
+  );
 }

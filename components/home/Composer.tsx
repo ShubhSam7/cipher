@@ -72,7 +72,7 @@ export default function Composer({ onCreated, initialMode = "post" }: { onCreate
         onCreated({ kind: "question", id: question.id, createdAt: question.createdAt, question: { ...question, topAnswer: null } });
         toast.success("Question asked");
       } else {
-        const parsed = pollSchema.safeParse({ question: text, options: filledOptions, duration });
+        const parsed = pollSchema.safeParse({ question: text, options: filledOptions, duration, communityId: communityId || undefined });
         if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your poll"); return; }
         const { poll } = await apiJSON<{ poll: PollDTO }>("/api/v1/polls", jsonBody("POST", parsed.data));
         onCreated({ kind: "poll", id: poll.id, createdAt: poll.createdAt, poll });
@@ -97,9 +97,9 @@ export default function Composer({ onCreated, initialMode = "post" }: { onCreate
             <span className="tone-dot" aria-hidden />{option.label}
           </button>)}
         </div>
-        {mode === "post"
-          ? <select aria-label="Post to" className="composer-where" value={communityId} onChange={event => setCommunityId(event.target.value)} disabled={busy}>
-              <option value="">Campus feed</option>
+        {mode !== "question"
+          ? <select aria-label={mode === "poll" ? "Poll in" : "Post to"} className="composer-where" value={communityId} onChange={event => setCommunityId(event.target.value)} disabled={busy}>
+              <option value="">{mode === "poll" ? "Campus-wide" : "Campus feed"}</option>
               {joined.map(community => <option key={community.id} value={community.id}>c/{community.slug}{community.isPublic ? "" : " (members)"}</option>)}
             </select>
           : <span className="metadata hidden sm:inline">Campus-wide</span>}

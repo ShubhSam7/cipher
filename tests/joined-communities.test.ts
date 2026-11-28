@@ -14,7 +14,7 @@ import NavList from "@/components/nav/NavList";
 test("joined communities appear in their own section after the main links", () => {
   const html = renderToStaticMarkup(createElement(NavList));
   expect(html.indexOf('class="sidebar-joined"')).toBeGreaterThan(html.indexOf('href="/saved"'));
-  expect(html).toMatch(/<h2[^>]*><span>Communities<\/span>/);
+  expect(html).toMatch(/<h2[^>]*>Communities<\/h2>/);
   expect(html).toContain('href="/c/photo-club"');
   expect(html).toContain('title="c/Photography" aria-current="page"');
   expect(html).not.toContain('href="/c/chess"');
