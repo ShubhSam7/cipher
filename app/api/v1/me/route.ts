@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { withAuth } from "@/lib/withAuth";
 import { isAdmin } from "@/lib/admin";
 import { HttpError } from "@/lib/route";
+import { bumpVersion, cacheKeys, invalidateCached } from "@/lib/cache";
 import { containsRollNumber } from "@/lib/validation/auth";
 import { HANDLE_COOLDOWN, updateUserSchema } from "@/lib/validation/users";
 
@@ -32,5 +33,7 @@ export const PATCH = withAuth(async (req, session) => {
     const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     throw new HttpError(429, "Username cooldown is active", { handleChangeAvailableAt: dto(current).handleChangeAvailableAt });
   }
+  // Feed posts show the author's handle and bio from the cache.
+  await Promise.all([invalidateCached(cacheKeys.user(user.id)), bumpVersion(cacheKeys.feedVersion), bumpVersion(cacheKeys.profilesVersion)]);
   return NextResponse.json(dto(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })));
 });

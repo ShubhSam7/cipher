@@ -5,6 +5,8 @@ import prisma from "@/lib/prisma";
 import { postInclude, toPostDTO, extractHashtags, postWhere } from "@/lib/posts";
 import { createPostSchema, paginationSchema, tagSchema } from "@/lib/validation/posts";
 import { searchSchema } from "@/lib/validation/search";
+import { findFeedPage } from "@/lib/feed";
+import { bumpVersion, cacheKeys, invalidateCached } from "@/lib/cache";
 
 export const GET = withAuth(async (req, session) => {
   try {
@@ -26,19 +28,8 @@ export const GET = withAuth(async (req, session) => {
     const tag = searchParams.get("tag");
     const query = searchSchema.parse(searchParams.get("q") ?? "");
     const where = postWhere(session.userId, { tag: tag ? tagSchema.parse(tag) : undefined, author: searchParams.get("author") ?? undefined, community: searchParams.get("community") ?? undefined, query });
-    const rows = await prisma.post.findMany({
-      where,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      take: limit + 1,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      include: postInclude(session.userId),
-    });
-    const hasMore = rows.length > limit;
-    const posts = rows.slice(0, limit);
-    return NextResponse.json({
-      posts: posts.map(toPostDTO),
-      pagination: { hasMore, nextCursor: hasMore ? posts[posts.length - 1].id : null },
-    });
+    const cacheField = JSON.stringify([cursor ?? "", limit, tag ?? "", searchParams.get("author") ?? "", searchParams.get("community") ?? "", query]);
+    return NextResponse.json(await findFeedPage({ where, cursor, limit, userId: session.userId, cacheField }));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid query", details: error.issues }, { status: 400 });
@@ -74,6 +65,9 @@ export const POST = withAuth(async (req, session) => {
       }
       return tx.post.findUniqueOrThrow({ where: { id: created.id }, include: postInclude(session.userId) });
     });
+    // New hashtags count towards trending right away instead of after the cache expires.
+    if (names.length > 0) await invalidateCached(cacheKeys.trendingPublic, cacheKeys.trendingPrivate(session.userId));
+    await bumpVersion(cacheKeys.feedVersion);
     return NextResponse.json({ message: "Post created successfully", post: toPostDTO(post) }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {

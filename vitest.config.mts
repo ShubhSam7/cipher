@@ -14,6 +14,8 @@ export default defineConfig({
       DIRECT_URL: "postgresql://test:test@localhost:5432/cipher_test",
       EMAIL_USER: "test@example.com",
       EMAIL_PASS: "test-only-mail-password",
+      // Keep a developer's Redis out of tests; cache tests inject a fake client.
+      REDIS_URL: "",
     },
   },
 });

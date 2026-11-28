@@ -27,6 +27,7 @@ Edit `.env` before continuing:
 | `JWT_SECRET` | Random secret used to sign and verify sessions. Generate one with `openssl rand -hex 32`. |
 | `EMAIL_USER` | Gmail address that sends signup OTPs. |
 | `EMAIL_PASS` | Gmail app password for that account. |
+| `REDIS_URL` | Optional. Redis connection URL for the feed and trending cache. Leave it empty to read from PostgreSQL only. |
 
 Next.js and Prisma CLI both load `.env`. Server configuration is validated when
 server modules are imported, so the application and build need all required
@@ -50,6 +51,25 @@ pnpm dev
 when your local schema changes. Open [localhost:3000](http://localhost:3000).
 Signup accepts institute addresses such as `bt22cse001@iiitn.ac.in` for the
 supported CSE, CSA, CSD, CSH, ECE, and IOT branches.
+
+## Redis cache
+
+When `REDIS_URL` is set, the feed (`GET /api/v1/posts`) and trending hashtags
+(`GET /api/v1/trending`) read shared data from Redis:
+
+- Post content, community and hashtags are cached per post for an hour (posts
+  cannot be edited). Author handle, avatar and bio are cached for 10 minutes and
+  dropped when the author edits their profile. Like counts, comment counts,
+  "liked by me" and post visibility always come from PostgreSQL.
+- Trending counts for posts everyone can see are cached once for all users;
+  counts from private communities are cached per user. Both last two minutes and
+  are refreshed when a post with hashtags is created or the user joins or leaves
+  a community.
+
+Redis is only a cache. If it is unset, slow (over 500 ms) or unreachable, requests
+use the original PostgreSQL queries and Redis is retried after 10 seconds. Keep
+Redis in the same region as the app and database, or the extra round trip
+cancels out the gain. Keys are prefixed `cipher:v1:`.
 
 ## Commands
 

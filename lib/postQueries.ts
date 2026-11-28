@@ -1,9 +1,5 @@
 import { cache } from "react";
-import prisma from "@/lib/prisma";
-import { postInclude, toPostDTO, postWhere } from "@/lib/posts";
+import { findPostForViewer } from "@/lib/feed";
 
-// Cached per request so generateMetadata and the page share one query.
-export const getPostById = cache(async (id: string, userId: string) => {
-  const post = await prisma.post.findFirst({ where: { id, ...postWhere(userId) }, include: postInclude(userId) });
-  return post ? toPostDTO(post) : null;
-});
+// Cached per request so generateMetadata and the page share one lookup.
+export const getPostById = cache((id: string, userId: string) => findPostForViewer(id, userId));
