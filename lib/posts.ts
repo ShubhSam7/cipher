@@ -1,13 +1,17 @@
 import type { Prisma } from "@prisma/client";
 import { escapeSearchPattern } from "@/lib/search";
 
+export const postAuthorSelect = { id: true, user_handle: true, avatar: true, bio: true } satisfies Prisma.UserSelect;
+export const postCommunitySelect = { id: true, name: true, slug: true, avatar: true } satisfies Prisma.CommunitySelect;
+export const postHashtagsSelect = { select: { hashtag: { select: { id: true, name: true } } } } satisfies Prisma.Post$hashtagsArgs;
+
 export function postInclude(userId: string) {
   return {
-    author: { select: { id: true, user_handle: true, avatar: true, bio: true } },
-    community: { select: { id: true, name: true, slug: true, avatar: true } },
+    author: { select: postAuthorSelect },
+    community: { select: postCommunitySelect },
     _count: { select: { likes: true, comments: true } },
     likes: { where: { userId }, select: { userId: true } },
-    hashtags: { select: { hashtag: { select: { id: true, name: true } } } },
+    hashtags: postHashtagsSelect,
   } satisfies Prisma.PostInclude;
 }
 

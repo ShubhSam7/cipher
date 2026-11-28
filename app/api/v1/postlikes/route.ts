@@ -3,6 +3,7 @@ import { withAuth } from "@/lib/withAuth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { cacheKeys, invalidateCached } from "@/lib/cache";
 import { postLikeSchema } from "@/lib/validation/posts";
 import { Prisma } from "@prisma/client";
 export const POST = withAuth(async (req, auth) => {
@@ -29,6 +30,8 @@ export const POST = withAuth(async (req, auth) => {
       }
     }
 
+    // The liker's cached feed pages hold the old count and like state.
+    await invalidateCached(cacheKeys.feedPages(auth.userId));
     return NextResponse.json({
         success: true,
         msg: `Post ${validatedData.postId} liked successfully`,
@@ -107,6 +110,7 @@ export const DELETE = withAuth(async (req, auth) => {
       );
     }
 
+    await invalidateCached(cacheKeys.feedPages(auth.userId));
     return NextResponse.json({
       success: true,
       msg: `Post ${validatedData.postId} unliked successfully`

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
 import { createCommentSchema, deleteCommentSchema } from "@/lib/validation/comments";
 import prisma from "@/lib/prisma";
+import { cacheKeys, invalidateCached } from "@/lib/cache";
+import { findComments } from "@/lib/commentQueries";
 import { postWhere } from "@/lib/posts";
 import { withAuth } from "@/lib/withAuth";
 
@@ -48,6 +49,8 @@ export const POST = withAuth(async (req, auth) => {
       include: { author: { select: { id: true, user_handle: true, avatar: true } } },
     });
 
+    // The commenter's cached feed pages hold the old comment count.
+    await invalidateCached(cacheKeys.feedPages(auth.userId), cacheKeys.comments(validatedData.postId));
     return NextResponse.json({ msg: "Comment created", comment }, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) {
@@ -83,35 +86,9 @@ export const GET = withAuth(async (req, auth) => {
       );
     }
 
-    if (!await prisma.post.findFirst({ where: { id: postId, ...postWhere(auth.userId) }, select: { id: true } })) {
-      return NextResponse.json({ error: "Post not found" }, { status: 404 });
-    }
-    // Build where clause based on parentId parameter
-    const whereClause: Prisma.CommentWhereInput = { postId };
-    
-    // Only filter by parentId if explicitly requested (and not "null" string)
-    if (parentId && parentId !== "null") {
-      // Fetch replies for specific comment
-      whereClause.parentId = parentId;
-    }
-    // Otherwise, fetch ALL comments for the post (both top-level and replies)
-    // The frontend will organize them into a tree structure
-
-    const comments = await prisma.comment.findMany({
-      where: whereClause,
-      include: {
-        author: {
-          select: {
-            id: true,
-            user_handle: true,
-            avatar: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
+    // Without parentId (or with "null"), every comment is returned and the client builds the tree.
+    const comments = await findComments(postId, auth.userId, parentId && parentId !== "null" ? parentId : undefined);
+    if (!comments) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
     return NextResponse.json({
       msg: "Comments fetched successfully",
@@ -142,6 +119,7 @@ export const DELETE = withAuth(async (req, auth) => {
 
     // PostgreSQL cascades deletion through all nested replies and comment likes.
     await prisma.comment.delete({ where: { id: comment.id } });
+    await invalidateCached(cacheKeys.feedPages(auth.userId), cacheKeys.comments(comment.postId));
 
     return NextResponse.json({
       success: true,
