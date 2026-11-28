@@ -17,7 +17,7 @@ export default function JoinedCommunities({ onNavigate }: { onNavigate?: () => v
   const joined = data?.communities.filter(community => community.isMember) ?? [];
 
   return <section className="sidebar-joined" aria-labelledby={id}>
-    <h2 id={id} className="side-heading"><span>Communities</span>{joined.length > 0 && <span className="mono">{joined.length}</span>}</h2>
+    <div className="side-heading"><h2 id={id}>Communities</h2><Link href="/community" prefetch={false} onClick={onNavigate} className="normal-case tracking-normal hover:text-foreground">+ Explore</Link></div>
     {error ? <div className="px-2.5"><p className="metadata">Couldn’t load communities.</p><button type="button" className="text-action" onClick={refresh}>Try again</button></div>
       : !data ? <p className="metadata px-2.5" role="status">Loading…</p>
       : joined.length ? <ul className="space-y-0.5">{joined.map(community => {

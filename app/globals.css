@@ -564,7 +564,7 @@ input:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in
 .pill-row { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; color: var(--text-secondary); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .pill:hover { color: var(--text-primary); background: var(--surface-hover); }
-.pill[aria-pressed="true"] { color: var(--text-primary); background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.pill[aria-pressed="true"], .pill[aria-selected="true"] { color: var(--text-primary); background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border-subtle); }
 .pill-group { display: flex; align-items: center; padding: 2px; border: 1px solid var(--border-subtle); border-radius: 999px; }
 .pill-group .pill { min-height: 30px; padding: 0 10px; font-size: 12px; }
 .range-select { min-height: 30px; padding: 0 8px; border: 1px solid var(--border-subtle); border-radius: 999px; background: transparent; color: var(--text-primary); font-size: 12px; }
@@ -646,3 +646,27 @@ input:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in
 .join-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border: 1px solid var(--border-subtle); border-radius: 7px; color: var(--text-secondary); }
 .join-toggle[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); color: var(--accent-strong); }
 .rail-foot { padding: 4px 8px; color: var(--text-secondary); font-size: 12px; text-align: center; }
+
+/* ---- Polls page ---- */
+.ends-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 3px 10px; }
+.poll-choice__fill { background: var(--surface-hover); }
+.poll-choice[data-mine="true"] .poll-choice__fill { background: color-mix(in srgb, var(--tone-peach) 22%, transparent); }
+.poll-choice[data-leading="true"] { border-color: color-mix(in srgb, var(--tone-peach) 60%, transparent); }
+.poll-choice[data-leading="true"] .poll-percent, .poll-choice[data-mine="true"] .poll-percent { color: var(--tone-peach-ink); }
+.poll-percent { color: var(--text-secondary); font-size: 13px; }
+.poll-check { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 99px; background: var(--tone-peach); color: #1b1f18; }
+.poll-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 13px; }
+.stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat-tile { padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--surface); }
+.stat-value { margin-top: 2px; font-size: 26px; font-weight: 700; line-height: 1.2; }
+.template-btn { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; width: 100%; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--background); text-align: left; }
+.template-btn:hover { border-color: var(--control-border); }
+.poll-form__head { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+.poll-form__body { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
+.poll-form__label { display: block; margin-bottom: 6px; color: var(--text-secondary); font-size: 12px; }
+.poll-form__input { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--background); color: var(--text-primary); font-size: 14px; }
+.poll-form__input:focus { outline: none; border-color: var(--tone-peach); }
+.poll-form__add { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: var(--tone-peach-ink); font-size: 13px; }
+.poll-form__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-subtle); }
+.sidebar-rail .nav-link--active { background: var(--tone-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-fill) 40%, transparent); }
+.sidebar-rail .nav-link--active .nav-live { background: var(--tone-fill); }

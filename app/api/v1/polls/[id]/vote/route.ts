@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 import { withAuth } from "@/lib/withAuth";
 import { segment, HttpError } from "@/lib/route";
 import { voteSchema } from "@/lib/validation/polls";
-import { pollDTO, pollInclude } from "@/lib/polls";
+import { pollDTO, pollInclude, pollWhere } from "@/lib/polls";
 import { cacheKeys, invalidateCached } from "@/lib/cache";
 export const POST = withAuth(async (req, session) => {
   const { optionIds } = voteSchema.parse(await req.json());
@@ -12,7 +12,7 @@ export const POST = withAuth(async (req, session) => {
     // Serialize voting with end/delete operations; recheck the deadline after the lock.
     await tx.$queryRaw`SELECT "id" FROM "polls" WHERE "id" = ${id} FOR UPDATE`;
     const poll = await tx.poll.findUnique({ where: { id }, include: { options: { select: { id: true } } } });
-    if (!poll) throw new HttpError(404, "Poll not found");
+    if (!poll || !await tx.poll.findFirst({ where: { id, ...pollWhere(session.userId) }, select: { id: true } })) throw new HttpError(404, "Poll not found");
     if (poll.closedAt || poll.endsAt <= new Date()) throw new HttpError(400, "Poll is closed");
     if (!poll.allowMultiple && optionIds.length !== 1) throw new HttpError(400, "Choose exactly one option");
     if (optionIds.some(id => !poll.options.some(option => option.id === id))) throw new HttpError(400, "Option does not belong to this poll");

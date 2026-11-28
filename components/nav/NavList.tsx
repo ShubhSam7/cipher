@@ -42,7 +42,7 @@ export default function NavList({ onNavigate, showUtility = false }: { onNavigat
               </span>
               <span className="nav-end">
                 {path === "/saved" && signedIn && <SavedCount />}
-                {path === "/feed" && isActive && <span className="nav-live" aria-hidden />}
+                {isActive && path !== "/saved" && <span className="nav-live" aria-hidden />}
               </span>
             </Link>
           </li>
