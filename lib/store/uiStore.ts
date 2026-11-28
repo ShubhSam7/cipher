@@ -8,6 +8,8 @@ interface UiState {
   // them in so they appear immediately without a refetch.
   createdPosts: PostDTO[];
   addCreatedPost: (post: PostDTO) => void;
+  communitiesRevision: number;
+  refreshCommunities: () => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -15,4 +17,6 @@ export const useUiStore = create<UiState>()((set) => ({
   setCreatePostOpen: (isCreatePostOpen) => set({ isCreatePostOpen }),
   createdPosts: [],
   addCreatedPost: (post) => set((state) => ({ createdPosts: [post, ...state.createdPosts] })),
+  communitiesRevision: 0,
+  refreshCommunities: () => set(state => ({ communitiesRevision: state.communitiesRevision + 1 })),
 }));

@@ -4,12 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { navItems } from "./navItems";
+import { useAuthStore } from "@/lib/store/authStore";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+import JoinedCommunities from "./JoinedCommunities";
 
 export default function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const userId = useAuthStore(state => state.user?.id);
+  const hydrated = useHydrated();
 
   return (
-    <ul className="space-y-1">
+    <><ul className="space-y-1">
       {navItems.map(({ name, path, icon: Icon, tone }) => {
         const isActive = pathname === path || pathname.startsWith(`${path}/`);
         return (
@@ -36,6 +41,6 @@ export default function NavList({ onNavigate }: { onNavigate?: () => void }) {
           </li>
         );
       })}
-    </ul>
+    </ul>{hydrated && userId && <JoinedCommunities key={userId} onNavigate={onNavigate} />}</>
   );
 }
