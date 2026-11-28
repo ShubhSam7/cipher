@@ -10,6 +10,11 @@ interface UiState {
   addCreatedPost: (post: PostDTO) => void;
   communitiesRevision: number;
   refreshCommunities: () => void;
+  // Bumped when the viewer saves or unsaves a post, so the Saved count refreshes.
+  savedRevision: number;
+  refreshSaved: () => void;
+  isSearchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -19,4 +24,8 @@ export const useUiStore = create<UiState>()((set) => ({
   addCreatedPost: (post) => set((state) => ({ createdPosts: [post, ...state.createdPosts] })),
   communitiesRevision: 0,
   refreshCommunities: () => set(state => ({ communitiesRevision: state.communitiesRevision + 1 })),
+  savedRevision: 0,
+  refreshSaved: () => set(state => ({ savedRevision: state.savedRevision + 1 })),
+  isSearchOpen: false,
+  setSearchOpen: (isSearchOpen) => set({ isSearchOpen }),
 }));

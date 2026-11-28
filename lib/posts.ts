@@ -11,6 +11,7 @@ export function postInclude(userId: string) {
     community: { select: postCommunitySelect },
     _count: { select: { likes: true, comments: true } },
     likes: { where: { userId }, select: { userId: true } },
+    saves: { where: { userId }, select: { userId: true } },
     hashtags: postHashtagsSelect,
   } satisfies Prisma.PostInclude;
 }
@@ -27,6 +28,7 @@ export function toPostDTO(post: PostWithRelations) {
     community: post.community,
     likeCount: post._count.likes,
     isLikedByUser: post.likes.length > 0,
+    isSavedByUser: (post.saves?.length ?? 0) > 0,
     commentCount: post._count.comments,
     hashtags: post.hashtags.map(({ hashtag }) => hashtag),
   };

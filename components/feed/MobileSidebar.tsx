@@ -27,7 +27,7 @@ export default function MobileSidebar({ isOpen, onOpenChange, returnFocusRef }: 
           <SheetTitle className="section-title">Cipher</SheetTitle>
         </div>
         <nav aria-label="Main" className="flex-1 overflow-y-auto p-4">
-          <NavList onNavigate={() => onOpenChange(false)} />
+          <NavList showUtility onNavigate={() => onOpenChange(false)} />
         </nav>
         <div className="p-4 border-t"><p className="section-label mb-2">Appearance</p><ThemeChoiceTabs /></div><p className="p-4 metadata">© {new Date().getFullYear()} Cipher · IIIT Nagpur</p>
       </SheetContent>

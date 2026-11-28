@@ -8,4 +8,4 @@ export const pollSchema = z.object({
   endsAt: z.string().datetime().optional(),
 }).refine(value => value.duration !== "custom" || !!value.endsAt, "Choose an end time");
 export const voteSchema = z.object({ optionIds: z.array(z.string().min(1)).min(1).max(10).refine(ids => new Set(ids).size === ids.length, "Choose each option once") });
-export interface PollDTO { id: string; question: string; allowMultiple: boolean; endsAt: string; closedAt: string | null; createdAt: string; ended: boolean; options: { id: string; label: string; position: number }[]; hasVoted: boolean; myChoices: string[]; results?: { totalVoters: number; options: { id: string; count: number; percentage: number }[] } }
+export interface PollDTO { id: string; question: string; creator: { id: string; user_handle: string; avatar: string | null }; allowMultiple: boolean; endsAt: string; closedAt: string | null; createdAt: string; ended: boolean; options: { id: string; label: string; position: number }[]; hasVoted: boolean; myChoices: string[]; results?: { totalVoters: number; options: { id: string; count: number; percentage: number }[] } }

@@ -17,52 +17,53 @@ const bodySelect = {
   hashtags: postHashtagsSelect,
 } satisfies Prisma.PostSelect;
 
-// Whole pages per viewer. The viewer's own likes, comments, posts and joins clear them at
-// once; other people's new posts too (via the feed version). Only other people's like and
-// comment counts can lag, by at most this long.
+// Whole pages per viewer. The viewer's own likes, comments, saves, votes and joins clear them
+// at once; new posts, questions and polls reach everyone via the feed version. Only other
+// people's counts can lag, by at most this long.
 const PAGE_TTL_SECONDS = 30;
 
 interface FeedQuery { where: Prisma.PostWhereInput; cursor?: string; limit: number; userId: string }
-interface CachedPage { version: string; cachedAt: number; page: PostsResponse }
+interface CachedPage<T> { version: string; cachedAt: number; page: T }
 
-/** `cacheField` must identify the query (filters, cursor and limit) for this viewer. */
-export async function findFeedPage(query: FeedQuery & { cacheField: string }): Promise<PostsResponse> {
-  if (!cacheAvailable()) return loadFeedPage(query);
-  const pagesKey = cacheKeys.feedPages(query.userId);
-  const cached = await getVersionedField<CachedPage>(cacheKeys.feedVersion, pagesKey, query.cacheField);
+/** Serves `load()` from this viewer's page cache. `field` must identify the query (filters, cursor, limit). */
+export async function withPageCache<T>(userId: string, field: string, load: () => Promise<T>): Promise<T> {
+  if (!cacheAvailable()) return load();
+  const pagesKey = cacheKeys.feedPages(userId);
+  const cached = await getVersionedField<CachedPage<T>>(cacheKeys.feedVersion, pagesKey, field);
   const hit = cached?.value;
   if (hit && hit.version === cached.version && Date.now() - hit.cachedAt < PAGE_TTL_SECONDS * 1000) return hit.page;
 
-  // The version is read before Postgres, so a post created meanwhile marks this entry stale.
-  const page = await loadFeedPage(query);
-  if (cached) await setField(pagesKey, query.cacheField, { version: cached.version, cachedAt: Date.now(), page } satisfies CachedPage, PAGE_TTL_SECONDS);
+  // The version is read before Postgres, so anything created meanwhile marks this entry stale.
+  const page = await load();
+  if (cached) await setField(pagesKey, field, { version: cached.version, cachedAt: Date.now(), page } satisfies CachedPage<T>, PAGE_TTL_SECONDS);
   return page;
 }
 
+export function findFeedPage(query: FeedQuery & { cacheField: string }): Promise<PostsResponse> {
+  return withPageCache(query.userId, query.cacheField, () => loadFeedPage(query));
+}
+
 async function loadFeedPage({ where, cursor, limit, userId }: FeedQuery): Promise<PostsResponse> {
-  const page = {
+  const rows = await findPosts(userId, {
     where,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: limit + 1,
-    orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }],
-  };
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  const hasMore = rows.length > limit;
+  const posts = rows.slice(0, limit);
+  return { posts, pagination: { hasMore, nextCursor: hasMore ? posts.at(-1)?.id ?? null : null } };
+}
 
-  let posts: PostDTO[];
-  let hasMore: boolean;
-  let lastId: string | undefined;
-  if (cacheAvailable()) {
-    // Only ids, counts and this viewer's like come from Postgres; the rest is read from Redis.
-    const rows = await prisma.post.findMany({ ...page, select: rowSelect(userId) });
-    hasMore = rows.length > limit;
-    lastId = rows[limit - 1]?.id;
-    posts = await hydrate(rows.slice(0, limit));
-  } else {
-    const rows = await prisma.post.findMany({ ...page, include: postInclude(userId) });
-    hasMore = rows.length > limit;
-    lastId = rows[limit - 1]?.id;
-    posts = rows.slice(0, limit).map(toPostDTO);
-  }
-  return { posts, pagination: { hasMore, nextCursor: hasMore ? lastId ?? null : null } };
+type PostQuery = Omit<Prisma.PostFindManyArgs, "select" | "include">;
+
+/**
+ * Posts for a viewer in query order. With Redis, only ids, counts and this viewer's like and
+ * save come from Postgres; text, community, hashtags and authors are read from the cache.
+ */
+export async function findPosts(userId: string, query: PostQuery): Promise<PostDTO[]> {
+  if (!cacheAvailable()) return (await prisma.post.findMany({ ...query, include: postInclude(userId) })).map(toPostDTO);
+  return hydrate(await prisma.post.findMany({ ...query, select: rowSelect(userId) }));
 }
 
 // The per-viewer part of a post: always read live from Postgres.
@@ -70,20 +71,15 @@ const rowSelect = (userId: string) => ({
   id: true, authorId: true,
   _count: { select: { likes: true, comments: true } },
   likes: { where: { userId }, select: { userId: true } },
+  saves: { where: { userId }, select: { userId: true } },
 }) satisfies Prisma.PostSelect;
 
 /** One post for a viewer, or null if it does not exist or they cannot see it. */
 export async function findPostForViewer(id: string, userId: string): Promise<PostDTO | null> {
-  const where = { id, ...postWhere(userId) };
-  if (!cacheAvailable()) {
-    const post = await prisma.post.findFirst({ where, include: postInclude(userId) });
-    return post ? toPostDTO(post) : null;
-  }
-  const row = await prisma.post.findFirst({ where, select: rowSelect(userId) });
-  return row ? (await hydrate([row]))[0] ?? null : null;
+  return (await findPosts(userId, { where: { id, ...postWhere(userId) }, take: 1 }))[0] ?? null;
 }
 
-interface FeedRow { id: string; authorId: string; _count: { likes: number; comments: number }; likes: { userId: string }[] }
+interface FeedRow { id: string; authorId: string; _count: { likes: number; comments: number }; likes: { userId: string }[]; saves?: { userId: string }[] }
 
 async function hydrate(rows: FeedRow[]): Promise<PostDTO[]> {
   const authorIds = [...new Set(rows.map(row => row.authorId))];
@@ -119,7 +115,7 @@ async function hydrate(rows: FeedRow[]): Promise<PostDTO[]> {
     return [{
       id: body.id, content: body.content, mediaURL: body.mediaURL, mediaType: body.mediaType, createdAt: body.createdAt,
       author, community: body.community,
-      likeCount: row._count.likes, isLikedByUser: row.likes.length > 0, commentCount: row._count.comments,
+      likeCount: row._count.likes, isLikedByUser: row.likes.length > 0, isSavedByUser: (row.saves?.length ?? 0) > 0, commentCount: row._count.comments,
       hashtags: body.hashtags,
     }];
   });

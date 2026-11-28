@@ -24,13 +24,10 @@ test.each(["bt22cse001@iiitn.ac.in", "bt23csa041@iiitn.ac.in"])("poll navigation
   expect(response.headers.has("location")).toBe(false);
 });
 
-test("poll creation controls use the verified server role", async () => {
+test("every student can start a poll from the polls page", async () => {
   const student = renderToStaticMarkup(createElement(MotionProvider, null, await PollPage()));
   expect(student).toContain("Polls");
-  expect(student).not.toContain("Create poll");
-  state.session.email = "bt23csa041@iiitn.ac.in";
-  const admin = renderToStaticMarkup(createElement(MotionProvider, null, await PollPage()));
-  expect(admin).toContain("Create poll");
+  expect(student).toContain("Create poll");
 });
 
 test("expired sessions remain protected instead of exposing campus polls", async () => {

@@ -10,7 +10,7 @@ const state = vi.hoisted(() => {
   const db = {};
   for (const model of ["user", "poll", "pollBallot", "community", "communityMember", "post", "question", "answer", "answerVote"]) {
     db[model] = {};
-    for (const method of ["findUnique", "findUniqueOrThrow", "findFirst", "findMany", "create", "createMany", "update", "updateMany", "delete", "deleteMany"]) db[model][method] = vi.fn();
+    for (const method of ["findUnique", "findUniqueOrThrow", "findFirst", "findMany", "create", "createMany", "update", "updateMany", "delete", "deleteMany", "count"]) db[model][method] = vi.fn();
   }
   db.$transaction = vi.fn(); db.$queryRaw = vi.fn();
   return { db, session: { success: true, userId: "student", email: "bt22cse001@iiitn.ac.in" } };
@@ -28,42 +28,54 @@ import * as answerVote from "@/app/api/v1/answers/[id]/vote/route";
 import * as posts from "@/app/api/v1/posts/route";
 
 const req = (url, body, method = "POST") => new NextRequest(`http://localhost/api/v1/${url}`, { method, ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
-const rawPoll = (overrides = {}) => ({ id: "poll", question: "Campus lunch?", allowMultiple: false, endsAt: new Date(Date.now() + 3600000), closedAt: null, createdAt: new Date(), createdById: "admin", options: [{ id: "a", label: "A", position: 0, _count: { votes: 2 } }, { id: "b", label: "B", position: 1, _count: { votes: 1 } }], ballots: [], _count: { ballots: 3 }, ...overrides });
+const rawPoll = (overrides = {}) => ({ id: "poll", question: "Campus lunch?", creator: { id: "admin", user_handle: "admin_fox", avatar: null }, allowMultiple: false, endsAt: new Date(Date.now() + 3600000), closedAt: null, createdAt: new Date(), createdById: "admin", options: [{ id: "a", label: "A", position: 0, _count: { votes: 2 } }, { id: "b", label: "B", position: 1, _count: { votes: 1 } }], ballots: [], _count: { ballots: 3 }, ...overrides });
 const user = (overrides = {}) => ({ id: "student", email: "bt22cse001@iiitn.ac.in", user_handle: "quiet_fox", bio: "Hello", handleChangedAt: null, ...overrides });
 beforeEach(() => {
   vi.resetAllMocks();
   state.session = { success: true, userId: "student", email: "bt22cse001@iiitn.ac.in" };
   state.db.$transaction.mockImplementation(fn => fn(state.db)); state.db.$queryRaw.mockResolvedValue([]);
   state.db.poll.findUnique.mockResolvedValue(rawPoll());
+  state.db.poll.findUniqueOrThrow.mockResolvedValue(rawPoll());
+  state.db.poll.count.mockResolvedValue(0);
   state.db.pollBallot.findUnique.mockResolvedValue(null);
   state.db.pollBallot.create.mockResolvedValue({});
   state.db.user.findUnique.mockResolvedValue(user()); state.db.user.findUniqueOrThrow.mockResolvedValue(user());
   state.db.user.updateMany.mockResolvedValue({ count: 1 });
 });
 
-test.each([
-  ["create poll", () => polls.POST(req("polls", {}))],
-  ["create community", () => communities.POST(req("communities", {}))],
-  ["end poll", () => managePoll.PATCH(req("polls/poll", { action: "end" }, "PATCH"))],
-  ["delete poll", () => managePoll.DELETE(req("polls/poll", undefined, "DELETE"))],
-])("non-admin cannot %s", async (_, call) => {
-  expect((await call()).status).toBe(403);
-  expect(state.db.$transaction).not.toHaveBeenCalled();
-  expect(state.db.poll.create).not.toHaveBeenCalled();
+test("non-admin cannot create a community", async () => {
+  expect((await communities.POST(req("communities", {}))).status).toBe(403);
   expect(state.db.community.create).not.toHaveBeenCalled();
 });
 
-test("admin identity comes only from the configured email", async () => {
-  state.session.isAdmin = true;
-  expect((await polls.POST(req("polls", {}))).status).toBe(403);
-  state.session.email = "bt23csa041@iiitn.ac.in";
-  state.db.poll.create.mockResolvedValue(rawPoll());
-  const response = await polls.POST(req("polls", { question: "Lunch?", options: ["A", "B"], duration: "1h" }));
-  expect(response.status).toBe(201);
-  expect(await response.json()).not.toHaveProperty("poll.results");
+test.each([
+  ["end", () => managePoll.PATCH(req("polls/poll", { action: "end" }, "PATCH"))],
+  ["delete", () => managePoll.DELETE(req("polls/poll", undefined, "DELETE"))],
+])("only the creator or an admin can %s a poll", async (_, call) => {
+  expect((await call()).status).toBe(403);
+  expect(state.db.poll.update).not.toHaveBeenCalled();
+  expect(state.db.poll.delete).not.toHaveBeenCalled();
+  state.db.poll.findUnique.mockResolvedValue(rawPoll({ createdById: "student" }));
+  expect((await call()).status).toBe(200);
 });
 
-test("poll results are absent from the network response before closing, including for admins", async () => {
+test("any student can start a poll, up to three open at a time", async () => {
+  state.db.poll.create.mockResolvedValue(rawPoll({ createdById: "student" }));
+  const body = { question: "Lunch?", options: ["A", "B"], duration: "1h" };
+  const response = await polls.POST(req("polls", body));
+  expect(response.status).toBe(201);
+  expect(await response.json()).not.toHaveProperty("poll.results");
+  state.db.poll.count.mockResolvedValue(3);
+  expect((await polls.POST(req("polls", body))).status).toBe(429);
+  expect(state.db.poll.create).toHaveBeenCalledOnce();
+  // Admins are not limited, and admin identity comes only from the configured email.
+  state.session.isAdmin = true;
+  expect((await polls.POST(req("polls", body))).status).toBe(429);
+  state.session.email = "bt23csa041@iiitn.ac.in";
+  expect((await polls.POST(req("polls", body))).status).toBe(201);
+});
+
+test("open poll results stay off the network until the viewer has voted", async () => {
   state.session.email = "bt23csa041@iiitn.ac.in";
   state.db.poll.findMany.mockResolvedValueOnce([rawPoll()]).mockResolvedValueOnce([]);
   const response = await polls.GET(req("polls", undefined, "GET"));
@@ -71,6 +83,9 @@ test("poll results are absent from the network response before closing, includin
   expect(data.polls[0]).not.toHaveProperty("results");
   expect(JSON.stringify(data)).not.toContain("_count");
   expect(data.polls[0].options[0]).not.toHaveProperty("count");
+  const voted = pollDTO(rawPoll({ ballots: [{ votes: [{ optionId: "b" }] }] }));
+  expect(voted.results.totalVoters).toBe(3);
+  expect(voted.myChoices).toEqual(["b"]);
 });
 
 test("expired and manually closed polls expose totals and own choices", () => {

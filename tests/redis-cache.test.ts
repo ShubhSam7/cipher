@@ -85,7 +85,7 @@ test("feed reads shared post data from Redis while likes and counts stay live", 
   expect(first).toEqual({
     posts: [{
       id: "p2", content: "Post p2", mediaURL: [], mediaType: [], createdAt: createdAt.toISOString(),
-      author, community: null, likeCount: 5, isLikedByUser: true, commentCount: 2,
+      author, community: null, likeCount: 5, isLikedByUser: true, isSavedByUser: false, commentCount: 2,
       hashtags: [{ id: "tag-1", name: "campus" }],
     }],
     pagination: { hasMore: true, nextCursor: "p2" },
