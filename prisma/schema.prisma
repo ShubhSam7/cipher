@@ -41,6 +41,8 @@ model Post {
   mediaType   String[]
   authorId    String
   communityId String?
+  // The author can keep a post off their public profile; it stays in feeds.
+  hiddenFromProfile Boolean   @default(false)
   createdAt   DateTime      @default(now())
   comments    Comment[]
   hashtags    PostHashtag[]

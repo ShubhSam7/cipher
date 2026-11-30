@@ -119,7 +119,7 @@ export default function CommentSection({ postId, postAuthorId, inline = false }:
   const replyComposer = replyTo && <CommentComposer key={replyTo.id} replyTo={replyTo} value={replyContent} onChange={setReplyContent} onSubmit={() => void submitComment(replyTo)} onCancel={cancelReply} busy={busy || loading} submitting={submittingId === replyTo.id} error={replyError} />;
 
   return <section id={inline ? undefined : "comments"} className={inline ? "min-w-0" : "mt-8 min-w-0 scroll-mt-20"} aria-labelledby={headingId}>
-    <h2 id={headingId} className={inline ? "mb-3 font-mono text-xs font-medium uppercase tracking-wider text-[#0038FF]" : "mb-4 text-xl font-bold"}>Comments {!loading && <span className="text-muted-foreground">({comments.length})</span>}</h2>
+    <h2 id={headingId} className={inline ? "mb-3 font-mono text-xs font-medium uppercase tracking-wider text-[var(--cobalt)]" : "mb-4 text-xl font-bold"}>Comments {!loading && <span className="text-muted-foreground">({comments.length})</span>}</h2>
     <CommentComposer value={newComment} onChange={setNewComment} onSubmit={() => void submitComment(null)} busy={busy || loading || !!loadError} submitting={submittingId === null} error={commentError} />
     {loading && <div className="mt-4 space-y-3" aria-busy="true" aria-label="Loading comments">{[0, 1].map(index => <Skeleton key={index} className="h-24 w-full rounded-xl" />)}</div>}
     {loadError && <div role="alert" className="feedback-panel mt-4"><p>{loadError}</p><Button variant="outline" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Try again</Button></div>}

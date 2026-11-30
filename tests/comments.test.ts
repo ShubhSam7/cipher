@@ -51,7 +51,9 @@ test("nested comments all expose Reply, and the editor follows the selected comm
   expect(html).toContain('id="comment-grandchild"');
   expect(html.indexOf('id="reply-form-child"')).toBeGreaterThan(html.indexOf("Body child"));
   expect(html.indexOf('id="reply-form-child"')).toBeLessThan(html.indexOf("Body grandchild"));
-  expect(html).toContain("comment-replies--flat");
+  // Two visual levels: the grandchild sits in the same reply list and names who it answers.
+  expect(html).toContain("thread-replies");
+  expect(html).toMatch(/replying to <a href="#comment-child">u\/quiet_orbit<\/a>/);
 });
 
 test("a newly created fourth reply remains visible rather than hiding behind Show more", () => {

@@ -3,10 +3,9 @@
 import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { CommentData } from "@/lib/comments";
-import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CornerDownRight } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 import RelativeTime from "@/components/RelativeTime";
 
@@ -21,7 +20,6 @@ interface CommentCardProps {
   postAuthorId?: string;
   onReply?: (comment: CommentData) => void;
   onDelete: (comment: CommentData) => void;
-  depth?: number;
   activeReplyId?: string;
   replyComposer?: ReactNode;
   busy?: boolean;
@@ -29,110 +27,75 @@ interface CommentCardProps {
   newIds?: ReadonlySet<string>;
 }
 
-export default function CommentCard({
-  comment,
-  repliesByParent,
-  currentUserId,
-  postAuthorId,
-  onReply,
-  onDelete,
-  depth = 0,
-  activeReplyId,
-  replyComposer,
-  busy,
-  onCollapse,
-  newIds,
-}: CommentCardProps) {
+type RowProps = Omit<CommentCardProps, "repliesByParent" | "onCollapse"> & { replyingTo?: CommentData; isRoot?: boolean };
+
+function CommentRow({ comment, replyingTo, isRoot, currentUserId, postAuthorId, onReply, onDelete, activeReplyId, replyComposer, busy, newIds }: RowProps) {
   const reduce = usePrefersReducedMotion();
-  const [showAllReplies, setShowAllReplies] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const replies = repliesByParent?.get(comment.id) ?? [];
-  const revealNew = replies.some(reply => newIds?.has(reply.id));
-  const visibleReplies = showAllReplies || revealNew ? replies : replies.slice(0, VISIBLE_REPLIES);
-  const hiddenCount = replies.length - visibleReplies.length;
   const isOwn = currentUserId === comment.author.id;
-
   return (
-    <m.li id={`comment-${comment.id}`} initial={!reduce && newIds?.has(comment.id) ? {opacity:0,y:8} : false} animate={{opacity:1,y:0}} transition={{duration:.16}} className={cn("min-w-0", depth ? "mt-3" : "mt-4")}>
-      <article className="comment-entry" aria-label={`Comment by ${comment.author.user_handle}`}>
-        <header className="mb-2 flex items-center gap-3">
-          <UserAvatar handle={comment.author.user_handle} src={comment.author.avatar} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold"><Link href={`/u/${comment.author.user_handle}`} className="min-w-0 break-words hover:underline">u/{comment.author.user_handle}</Link> {postAuthorId === comment.author.id && <span className="status-badge status-badge--op shrink-0" data-tone="sky"><span aria-hidden>OP</span><span className="sr-only">Original poster</span></span>}</p>
-            <RelativeTime date={comment.createdAt} className="metadata" />
-          </div>
-          {replies.length > 0 && <button type="button" disabled={busy} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent" aria-label={collapsed ? "Show replies" : "Hide replies"} title={collapsed ? "Show replies" : "Hide replies"} aria-expanded={!collapsed} aria-controls={`replies-${comment.id}`} onClick={() => {
-            if (!collapsed) onCollapse?.(comment);
-            setCollapsed(value => !value);
-          }}>{collapsed ? <ChevronRight size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}</button>}
-        </header>
-
-        <p className="content-body mb-2">
-          {comment.content}
+    <m.li id={`comment-${comment.id}`} initial={!reduce && newIds?.has(comment.id) ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .16 }} className="min-w-0 scroll-mt-24">
+      <article className={isRoot ? "comment-row comment-row--root" : "comment-row"} aria-label={`Comment by ${comment.author.user_handle}`}>
+        {replyingTo && <p className="replying-to">
+          <CornerDownRight size={12} aria-hidden />replying to <a href={`#comment-${replyingTo.id}`}>u/{replyingTo.author.user_handle}</a>
+        </p>}
+        <p className="comment-meta">
+          <UserAvatar handle={comment.author.user_handle} size="sm" />
+          <Link href={`/u/${comment.author.user_handle}`} className="comment-handle">u/{comment.author.user_handle}</Link>
+          {postAuthorId === comment.author.id && <span className="op-tag" title="Original poster">OP</span>}
+          <RelativeTime date={comment.createdAt} />
         </p>
-
-        <div className="comment-actions flex-wrap">
-          {onReply && (
-            <button
-              id={`reply-button-${comment.id}`}
-              type="button"
-              onClick={() => onReply(comment)}
-              disabled={busy}
-              aria-expanded={activeReplyId === comment.id}
-              aria-controls={activeReplyId === comment.id ? `reply-form-${comment.id}` : undefined}
-              className="min-h-11 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-brand"
-            >
-              Reply
-            </button>
-          )}
-          {isOwn && (
-            <button
-              type="button"
-              onClick={() => onDelete(comment)}
-              disabled={busy}
-              aria-label="Delete comment"
-              className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
-            </button>
-          )}
+        <p className="comment-body">{comment.content}</p>
+        <div className="comment-tools">
+          {onReply && <button id={`reply-button-${comment.id}`} type="button" onClick={() => onReply(comment)} disabled={busy}
+            aria-expanded={activeReplyId === comment.id} aria-controls={activeReplyId === comment.id ? `reply-form-${comment.id}` : undefined}>Reply</button>}
+          {isOwn && <button type="button" onClick={() => onDelete(comment)} disabled={busy} aria-label="Delete comment" className="danger">Delete</button>}
         </div>
       </article>
-
       {activeReplyId === comment.id && <div id={`reply-form-${comment.id}`} className="comment-inline-composer">{replyComposer}</div>}
-
-      {replies.length > 0 && (
-        <ul id={`replies-${comment.id}`} hidden={collapsed} className={cn("comment-replies", depth >= 1 && "comment-replies--flat")} aria-label={`Replies to ${comment.author.user_handle}`}>
-          {visibleReplies.map((reply) => (
-            <CommentCard
-              key={reply.id}
-              comment={reply}
-              repliesByParent={repliesByParent}
-              currentUserId={currentUserId}
-              postAuthorId={postAuthorId}
-              onReply={onReply}
-              onDelete={onDelete}
-              newIds={newIds}
-              depth={depth + 1}
-              activeReplyId={activeReplyId}
-              replyComposer={replyComposer}
-              busy={busy}
-              onCollapse={onCollapse}
-            />
-          ))}
-          {hiddenCount > 0 && (
-            <li className="mt-2">
-              <button
-                type="button"
-                onClick={() => setShowAllReplies(true)}
-                className="min-h-11 rounded-lg px-2 text-sm font-medium text-brand hover:bg-accent"
-              >
-                Show {hiddenCount} more {hiddenCount === 1 ? "reply" : "replies"}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
     </m.li>
+  );
+}
+
+/**
+ * One top-level comment and its whole thread, shown on two levels only: every reply sits in a
+ * single indented list in time order, and names the comment it answers when that isn't the
+ * top-level one. The data keeps its full nesting.
+ */
+export default function CommentCard({ comment, repliesByParent, onCollapse, newIds, ...rowProps }: CommentCardProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const { replies, byId } = useMemo(() => {
+    const all: CommentData[] = [];
+    const pending = [...(repliesByParent?.get(comment.id) ?? [])];
+    while (pending.length) {
+      const next = pending.shift()!;
+      all.push(next);
+      pending.push(...(repliesByParent?.get(next.id) ?? []));
+    }
+    all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { replies: all, byId: new Map([comment, ...all].map(item => [item.id, item])) };
+  }, [comment, repliesByParent]);
+
+  const revealNew = replies.some(reply => newIds?.has(reply.id));
+  const visible = showAll || revealNew ? replies : replies.slice(0, VISIBLE_REPLIES);
+  const hidden = replies.length - visible.length;
+
+  return (
+    <li className="comment-thread">
+      <ul>
+        <CommentRow comment={comment} isRoot newIds={newIds} {...rowProps} />
+      </ul>
+      {replies.length > 0 && <button type="button" className="thread-toggle" aria-expanded={!collapsed} aria-controls={`replies-${comment.id}`}
+        onClick={() => { if (!collapsed) onCollapse?.(comment); setCollapsed(value => !value); }}>
+        {collapsed ? "▸" : "▾"} {replies.length} {replies.length === 1 ? "reply" : "replies"}
+      </button>}
+      {replies.length > 0 && <ul id={`replies-${comment.id}`} hidden={collapsed} className="thread-replies" aria-label={`Replies to u/${comment.author.user_handle}`}>
+        {visible.map(reply => {
+          const parent = reply.parentId ? byId.get(reply.parentId) : undefined;
+          return <CommentRow key={reply.id} comment={reply} replyingTo={parent && parent.id !== comment.id ? parent : undefined} newIds={newIds} {...rowProps} />;
+        })}
+        {hidden > 0 && <li><button type="button" className="thread-toggle" onClick={() => setShowAll(true)}>Show {hidden} more {hidden === 1 ? "reply" : "replies"}</button></li>}
+      </ul>}
+    </li>
   );
 }

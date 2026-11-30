@@ -17,3 +17,5 @@ export const postLikeSchema = z.object({ postId: z.string().min(1) });
 export type CreatePostInput = z.input<typeof createPostSchema>;
 export type PostLikeInput = z.infer<typeof postLikeSchema>;
 export type PaginationInput = z.input<typeof paginationSchema>;
+
+export const updatePostSchema = z.object({ hiddenFromProfile: z.boolean() });

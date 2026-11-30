@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { toast } from "sonner";
+import { shareLink } from "@/lib/share";
 import { MessageCircle, Share2 } from "lucide-react";
 import type { StreamQuestion } from "@/lib/validation/stream";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -19,15 +19,7 @@ export default function QuestionStreamCard({ question }: { question: StreamQuest
   const title = question.title.trim();
   const body = question.body.trim();
   const extra = body === title ? "" : body.startsWith(title) ? body.slice(title.length).trim() : body;
-  const share = async () => {
-    const url = new URL(href, window.location.origin).toString();
-    try {
-      if (navigator.share) await navigator.share({ title: question.title, url });
-      else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("Couldn't share this question");
-    }
-  };
+  const share = () => shareLink(href, question.title);
 
   return (
     <article className="card card--linked card--question" data-tone="lavender">

@@ -1,7 +1,8 @@
 import { hashString } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
-const INKS = ["#0038FF", "#0A0E1A", "#E8FF5A"] as const;
+// Theme-aware: navy flips to light ink in dark mode so the mark stays legible.
+const INKS = ["var(--cobalt)", "var(--ink)", "var(--volt)"] as const;
 
 function cellsFor(seed: string) {
   let hash = hashString(seed.replace(/^u\//, "").toLowerCase());
@@ -22,8 +23,8 @@ function cellsFor(seed: string) {
 /** A deterministic, mirrored 5×5 geometric mark for a handle, drawn only in cobalt, navy and volt. */
 export function Identicon({ seed, size = 20, className }: { seed: string; size?: number; className?: string }) {
   return (
-    <svg viewBox="0 0 5 5" width={size} height={size} shapeRendering="crispEdges" aria-hidden className={cn("shrink-0 border border-[#0038FF] bg-white", className)}>
-      {cellsFor(seed).map((cell, index) => <rect key={index} x={cell.x} y={cell.y} width="1" height="1" fill={cell.fill} />)}
+    <svg viewBox="0 0 5 5" width={size} height={size} shapeRendering="crispEdges" aria-hidden className={cn("shrink-0 border border-[var(--line-strong)] bg-[var(--surface)]", className)}>
+      {cellsFor(seed).map((cell, index) => <rect key={index} x={cell.x} y={cell.y} width="1" height="1" style={{ fill: cell.fill }} />)}
     </svg>
   );
 }

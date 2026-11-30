@@ -39,6 +39,7 @@ test("post search combines text, tag, author and community filters with the visi
       { OR: [{ communityId: null }, { community: { isPublic: true } }, { community: { members: { some: { userId: "student" } } } }] },
       { hashtags: { some: { hashtag: { name: "lunch" } } } },
       { author: { user_handle: "quiet_fox" } },
+      { OR: [{ hiddenFromProfile: false }, { authorId: "student" }] },
       { community: { slug: "food" } },
       { content: { contains: "Campus", mode: "insensitive" } },
     ] },

@@ -29,6 +29,7 @@ export function toPostDTO(post: PostWithRelations) {
     likeCount: post._count.likes,
     isLikedByUser: post.likes.length > 0,
     isSavedByUser: (post.saves?.length ?? 0) > 0,
+    hiddenFromProfile: post.hiddenFromProfile ?? false,
     commentCount: post._count.comments,
     hashtags: post.hashtags.map(({ hashtag }) => hashtag),
   };
@@ -43,11 +44,14 @@ export function extractHashtags(content: string): string[] {
 }
 
 export function postWhere(userId: string, filters: { tag?: string; author?: string; community?: string; query?: string } = {}): Prisma.PostWhereInput {
+  // On a profile, posts the author hid stay visible only to the author.
+  const profileFilter = filters.author ? [{ OR: [{ hiddenFromProfile: false }, { authorId: userId }] }] : [];
   return {
     AND: [
       { OR: [{ communityId: null }, { community: { isPublic: true } }, { community: { members: { some: { userId } } } }] },
       ...(filters.tag ? [{ hashtags: { some: { hashtag: { name: filters.tag } } } }] : []),
       ...(filters.author ? [{ author: { user_handle: filters.author } }] : []),
+      ...profileFilter,
       ...(filters.community ? [{ community: { slug: filters.community } }] : []),
       ...(filters.query ? [{ content: { contains: escapeSearchPattern(filters.query), mode: "insensitive" as const } }] : []),
     ],

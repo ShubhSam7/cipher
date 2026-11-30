@@ -13,7 +13,7 @@ import * as postlikes from "@/app/api/v1/postlikes/route";
 import { proxy, config } from "@/proxy";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/feed" }));
 vi.mock("@/lib/prisma", () => ({ default: new Proxy({}, { get: (_, key) => db[key] }) }));
 vi.mock("@/lib/session", async importOriginal => ({
   ...await importOriginal(), getSession: async () => auth,
@@ -234,15 +234,19 @@ test('cursor pagination clamps limits and rejects malformed inputs', async () =>
 });
 test('proxy protects all private routes and APIs while allowing public entries', async () => {
   auth = { success: false };
-  for (const route of ['/post/123', '/questions', '/settings', '/feed', '/new-private-page', '/signin/secret', '/about/private', '/settings.json']) {
+  for (const route of ['/post/123', '/questions', '/settings', '/new-private-page', '/signin/secret', '/about/private', '/settings.json']) {
     const response = await proxy(new NextRequest(`http://localhost${route}`));
     assert.equal(response.status, 307, route);
     assert.equal(new URL(response.headers.get('location')).pathname, '/signin');
     assert.equal(new URL(response.headers.get('location')).searchParams.get('next'), route);
   }
-  for (const route of ['/', '/signin', '/signup', '/about', '/api/v1/signin', '/api/v1/signup']) {
+  for (const route of ['/', '/signin', '/signup', '/about', '/feed', '/api/v1/signin', '/api/v1/signup', '/api/v1/stream', '/api/v1/trending', '/api/v1/polls']) {
     assert.equal((await proxy(new NextRequest(`http://localhost${route}`))).status, 200, route);
   }
+  // Guests can read, never write: the same public endpoints refuse other methods.
+  assert.equal((await proxy(new NextRequest('http://localhost/api/v1/polls', { method: 'POST' }))).status, 401);
+  assert.equal((await proxy(new NextRequest('http://localhost/api/v1/polls/abc'))).status, 401);
+  assert.equal((await proxy(new NextRequest('http://localhost/api/v1/posts'))).status, 401);
   assert.equal((await proxy(new NextRequest('http://localhost/api/v1/comments'))).status, 401);
   auth = { success: true, userId: 'user', email };
   assert.equal((await proxy(new NextRequest('http://localhost/settings'))).status, 200);
@@ -441,7 +445,7 @@ test('posts without hashtags skip all hashtag writes', async () => {
 test('every protected handler authenticates before reading the request', async () => {
   auth = { success: false, error: 'Unauthorized' };
   for (const handler of [posts.GET, posts.POST, comments.GET, comments.POST, comments.DELETE,
-    postlikes.GET, postlikes.POST, postlikes.DELETE, trending.GET]) {
+    postlikes.GET, postlikes.POST, postlikes.DELETE]) {
     const response = await handler({ json: async () => { throw new Error('must not read'); } });
     assert.equal(response.status, 401);
   }

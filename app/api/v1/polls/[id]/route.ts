@@ -4,6 +4,14 @@ import { withAuth } from "@/lib/withAuth";
 import { isAdmin } from "@/lib/admin";
 import { segment, HttpError } from "@/lib/route";
 import { bumpVersion, cacheKeys } from "@/lib/cache";
+import { pollDTO, pollInclude, pollWhere } from "@/lib/polls";
+
+// One poll, for its shareable page. Hidden (private-community) polls are a plain 404.
+export const GET = withAuth(async (req, session) => {
+  const poll = await prisma.poll.findFirst({ where: { id: segment(req, "polls"), ...pollWhere(session.userId) }, include: pollInclude(session.userId) });
+  if (!poll) throw new HttpError(404, "Poll not found");
+  return NextResponse.json({ poll: pollDTO(poll) });
+});
 const manage = (remove: boolean) => withAuth(async (req, session) => {
   if (!remove && (await req.json()).action !== "end") throw new HttpError(400, "Invalid action");
   const id = segment(req, "polls");

@@ -97,7 +97,7 @@ export default function Composer({ onCreated, onClose, initialMode = "post" }: {
             <span className="tone-dot" aria-hidden />{option.label}
           </button>)}
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#525B70]">Posting as a pseudonym</span>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--muted-ink)]">Posting as a pseudonym</span>
       </div>
 
       {mode !== "question" && <div className="channel-pills pt-3" role="group" aria-label={mode === "poll" ? "Poll in" : "Post to"}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/apiFetch";
 import type { StreamItem, StreamQuery, StreamRange, StreamResponse, StreamType } from "@/lib/validation/stream";
 import { useUiStore } from "@/lib/store/uiStore";
@@ -13,10 +14,14 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/Button";
 import ControlStrip, { type FeedSort } from "./ControlStrip";
 import ChannelStrip from "./ChannelStrip";
+import { signInHref, useGuestGate, useSignedIn } from "@/components/ViewerContext";
 import Composer from "./Composer";
 import PollStreamCard from "./PollStreamCard";
 import QuestionStreamCard from "./QuestionStreamCard";
 import RightRail from "./RightRail";
+
+// How long a signed-out reader can browse before being sent to sign in.
+const GUEST_READ_MS = 60_000;
 
 type Filters = Pick<StreamQuery, "type" | "range"> & { sort: FeedSort; tag: string | null; q: string; compose?: boolean };
 
@@ -37,7 +42,19 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
   const router = useRouter();
   const composerOpen = useUiStore(state => state.isComposerOpen);
   const setComposerOpen = useUiStore(state => state.setComposerOpen);
-  useEffect(() => { if (compose) setComposerOpen(true); }, [compose, setComposerOpen]);
+  const signedIn = useSignedIn();
+  const gate = useGuestGate();
+  useEffect(() => { if (compose && signedIn) setComposerOpen(true); }, [compose, signedIn, setComposerOpen]);
+
+  // Guests read one page; after a short look they're sent to sign in.
+  useEffect(() => {
+    if (signedIn) return;
+    const timer = setTimeout(() => {
+      toast("Sign in to keep reading", { description: "Verify your campus email to see everything and join in." });
+      router.push(signInHref("/feed"));
+    }, GUEST_READ_MS);
+    return () => clearTimeout(timer);
+  }, [signedIn, router]);
   const [items, setItems] = useState<StreamItem[]>([]);
   const [created, setCreated] = useState<StreamItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,8 +103,9 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
   useEffect(() => { void fetchPage(); return () => active.current?.abort(); }, [fetchPage]);
 
   const loadMore = useCallback(() => {
+    if (!signedIn) return;
     if (hasMore && !loading && !error && cursor) { setLoading(true); void fetchPage(cursor); }
-  }, [hasMore, loading, error, cursor, fetchPage]);
+  }, [signedIn, hasMore, loading, error, cursor, fetchPage]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -114,9 +132,13 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
     <div className="home-grid">
       <div className="home-main">
         <h1 className="sr-only">Home feed</h1>
-        <ControlStrip sort={sort} range={range} query={q} composerOpen={composerOpen} onSort={setFilters} onToggleComposer={() => setComposerOpen(!composerOpen)} />
+        <ControlStrip sort={sort} range={range} query={q} composerOpen={composerOpen} onSort={setFilters} onToggleComposer={() => { if (!gate("post")) setComposerOpen(!composerOpen); }} />
+        {!signedIn && <div className="guest-banner" role="note">
+          <p><span className="volt-dot" aria-hidden />Guest preview. Read-only: sign in to upvote, reply, vote and post.</p>
+          <span className="flex shrink-0 gap-2"><Link href={signInHref("/feed")} className="cobalt-btn">Sign in</Link><Link href="/signup" className="ghost-btn">Join</Link></span>
+        </div>}
         <ChannelStrip />
-        {composerOpen && <Composer initialMode={type === "polls" ? "poll" : type === "questions" ? "question" : "post"} onClose={() => setComposerOpen(false)}
+        {signedIn && composerOpen && <Composer initialMode={type === "polls" ? "poll" : type === "questions" ? "question" : "post"} onClose={() => setComposerOpen(false)}
           onCreated={item => { setCreated(previous => [item, ...previous]); setComposerOpen(false); }} />}
 
         {(tag || q) && <div className="search-summary m-4" role="status">
@@ -135,10 +157,15 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
         {!loading && visible.length === 0 && !error && <div className="p-6"><EmptyState title={empty.title} body={empty.body} /></div>}
 
         <div ref={sentinel} />
-        {hasMore && visible.length > 0 && <div className="flex justify-center py-6">
+        {!signedIn && visible.length > 0 && <div className="guest-end">
+          <p className="font-display text-xl font-bold tracking-tight">There’s more on campus.</p>
+          <p className="text-sm text-[var(--muted-ink)]">Sign in with your institute email to keep reading and join the conversation.</p>
+          <span className="flex gap-2"><Link href={signInHref("/feed")} className="cobalt-btn">Sign in to keep reading</Link><Link href="/signup" className="ghost-btn">Create account</Link></span>
+        </div>}
+        {signedIn && hasMore && visible.length > 0 && <div className="flex justify-center py-6">
           <Button variant="outline" onClick={loadMore} disabled={loading || !!error} aria-live="polite">{loading ? "Loading…" : "Load more"}</Button>
         </div>}
-        {!hasMore && visible.length > 0 && <p className="feed-end">You’re all caught up.</p>}
+        {signedIn && !hasMore && visible.length > 0 && <p className="feed-end">You’re all caught up.</p>}
       </div>
       <RightRail />
     </div>

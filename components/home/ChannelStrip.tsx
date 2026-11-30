@@ -4,9 +4,14 @@ import Link from "next/link";
 import { useApi } from "@/lib/hooks/useApi";
 import { useUiStore } from "@/lib/store/uiStore";
 import type { CommunityDTO } from "@/lib/validation/communities";
+import { useSignedIn } from "@/components/ViewerContext";
 
 /** Mobile only: channels as a horizontal pill strip. */
 export default function ChannelStrip() {
+  return useSignedIn() ? <Strip /> : null;
+}
+
+function Strip() {
   const revision = useUiStore(state => state.communitiesRevision);
   const { data } = useApi<{ communities: CommunityDTO[] }>(`/api/v1/communities?revision=${revision}`);
   return (

@@ -68,7 +68,7 @@ export async function findPosts(userId: string, query: PostQuery): Promise<PostD
 
 // The per-viewer part of a post: always read live from Postgres.
 const rowSelect = (userId: string) => ({
-  id: true, authorId: true,
+  id: true, authorId: true, hiddenFromProfile: true,
   _count: { select: { likes: true, comments: true } },
   likes: { where: { userId }, select: { userId: true } },
   saves: { where: { userId }, select: { userId: true } },
@@ -79,7 +79,7 @@ export async function findPostForViewer(id: string, userId: string): Promise<Pos
   return (await findPosts(userId, { where: { id, ...postWhere(userId) }, take: 1 }))[0] ?? null;
 }
 
-interface FeedRow { id: string; authorId: string; _count: { likes: number; comments: number }; likes: { userId: string }[]; saves?: { userId: string }[] }
+interface FeedRow { id: string; authorId: string; hiddenFromProfile?: boolean; _count: { likes: number; comments: number }; likes: { userId: string }[]; saves?: { userId: string }[] }
 
 async function hydrate(rows: FeedRow[]): Promise<PostDTO[]> {
   const authorIds = [...new Set(rows.map(row => row.authorId))];
@@ -115,7 +115,7 @@ async function hydrate(rows: FeedRow[]): Promise<PostDTO[]> {
     return [{
       id: body.id, content: body.content, mediaURL: body.mediaURL, mediaType: body.mediaType, createdAt: body.createdAt,
       author, community: body.community,
-      likeCount: row._count.likes, isLikedByUser: row.likes.length > 0, isSavedByUser: (row.saves?.length ?? 0) > 0, commentCount: row._count.comments,
+      likeCount: row._count.likes, isLikedByUser: row.likes.length > 0, isSavedByUser: (row.saves?.length ?? 0) > 0, hiddenFromProfile: row.hiddenFromProfile ?? false, commentCount: row._count.comments,
       hashtags: body.hashtags,
     }];
   });

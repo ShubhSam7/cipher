@@ -13,3 +13,16 @@ export function withAuth(handler: AuthenticatedHandler) {
     try { return await handler(request, session); } catch (error) { return routeError(error); }
   };
 }
+
+/** Viewer id used for signed-out readers: it matches no user, membership, like or ballot. */
+export const GUEST_ID = "guest";
+
+type ViewerHandler = (request: NextRequest, session: Session | null) => Promise<Response>;
+
+/** Like withAuth, but also serves signed-out readers (session is null) for public, read-only data. */
+export function withViewer(handler: ViewerHandler) {
+  return async (request: NextRequest): Promise<Response> => {
+    const session = await getSession(request);
+    try { return await handler(request, session.success ? session : null); } catch (error) { return routeError(error); }
+  };
+}
