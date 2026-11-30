@@ -1,4 +1,3 @@
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StoryChips } from "./StoryChips";
 import { Doodle } from "@/components/decor/Doodles";
 import Logo from "@/components/Logo";
@@ -27,7 +26,7 @@ export default function AuthShell({ title, subtitle, children, footer }: AuthShe
         </div>
         <StoryChips /><Doodle name="Squiggle" className="auth-doodle"/>
       </aside>
-      <main className="auth-main"><ThemeToggle className="auth-theme"/>
+      <main className="auth-main">
         <h1 className="page-title">{title}</h1>
         <p className="page-description">{subtitle}</p>
         {children}

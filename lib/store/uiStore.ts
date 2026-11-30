@@ -15,6 +15,11 @@ interface UiState {
   refreshSaved: () => void;
   isSearchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  // The feed's inline composer (toggled by "+ New Post" and the N key).
+  isComposerOpen: boolean;
+  setComposerOpen: (open: boolean) => void;
+  isMenuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -28,4 +33,8 @@ export const useUiStore = create<UiState>()((set) => ({
   refreshSaved: () => set(state => ({ savedRevision: state.savedRevision + 1 })),
   isSearchOpen: false,
   setSearchOpen: (isSearchOpen) => set({ isSearchOpen }),
+  isComposerOpen: false,
+  setComposerOpen: (isComposerOpen) => set({ isComposerOpen }),
+  isMenuOpen: false,
+  setMenuOpen: (isMenuOpen) => set({ isMenuOpen }),
 }));

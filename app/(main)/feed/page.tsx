@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import HomeFeed from "@/components/home/HomeFeed";
-import { STREAM_RANGES, STREAM_SORTS, STREAM_TYPES } from "@/lib/validation/stream";
+import { STREAM_RANGES, STREAM_TYPES } from "@/lib/validation/stream";
 import { tagSchema } from "@/lib/validation/posts";
 
 type Param = string | string[] | undefined;
 interface FeedPageProps {
-  searchParams: Promise<{ tag?: Param; q?: Param; type?: Param; sort?: Param; range?: Param }>;
+  searchParams: Promise<{ tag?: Param; q?: Param; type?: Param; sort?: Param; range?: Param; compose?: Param }>;
 }
 
 const one = (value: Param) => typeof value === "string" ? value : undefined;
@@ -22,10 +22,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
   const tag = tagSchema.safeParse(one(params.tag) ?? "");
   const filters = {
     type: pick(STREAM_TYPES, params.type, "all"),
-    sort: pick(STREAM_SORTS, params.sort, "newest"),
+    sort: pick(["newest", "popular", "discussed"] as const, params.sort, "newest"),
     range: pick(STREAM_RANGES, params.range, "week"),
     tag: tag.success ? tag.data : null,
     q: (one(params.q) ?? "").trim().slice(0, 100),
   };
-  return <HomeFeed key={JSON.stringify(filters)} {...filters} />;
+  return <HomeFeed key={JSON.stringify(filters)} {...filters} compose={one(params.compose) === "1"} />;
 }

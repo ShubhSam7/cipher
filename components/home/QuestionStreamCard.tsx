@@ -33,10 +33,11 @@ export default function QuestionStreamCard({ question }: { question: StreamQuest
     <article className="card card--linked card--question" data-tone="lavender">
       <Link href={href} className="absolute inset-0 rounded-2xl" aria-label={`Open question: ${question.title}`} />
       <header className="card-head">
-        <UserAvatar handle={question.author.user_handle} src={question.author.avatar} size="sm" />
         <p className="card-meta">
-          <Link href={`/u/${question.author.user_handle}`} className="handle relative z-10">u/{question.author.user_handle}</Link>
-          <RelativeTime date={question.createdAt} className="text-muted-foreground" />
+          <UserAvatar handle={question.author.user_handle} size="sm" />
+          <Link href={`/u/${question.author.user_handle}`} className="handle relative z-10">{question.author.user_handle}</Link>
+          <Link href="/questions" className="channel-tag relative z-10">#questions</Link>
+          <RelativeTime date={question.createdAt} />
         </p>
         <span className="type-badge">Question</span>
       </header>

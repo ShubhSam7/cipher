@@ -18,7 +18,7 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r bg-background shadow-[var(--shadow-elevated)] data-[state=open]:animate-[slide-in-left_160ms_ease-out] data-[state=closed]:animate-[slide-out-left_200ms_ease-in] focus:outline-none motion-reduce:animate-none",
+        "fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r bg-background data-[state=open]:animate-[slide-in-left_160ms_ease-out] data-[state=closed]:animate-[slide-out-left_200ms_ease-in] focus:outline-none motion-reduce:animate-none",
         className
       )}
       {...props}

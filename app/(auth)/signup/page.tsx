@@ -59,6 +59,15 @@ export default function SignupPage() {
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
 
+  // The landing page's email check hands the address over as ?email=.
+  useEffect(() => {
+    const email = new URLSearchParams(window.location.search).get("email");
+    if (!email) return;
+    // After hydration, so the server and client render the same empty field first.
+    const timer = setTimeout(() => setForm(previous => previous.email ? previous : { ...previous, email: email.trim().toLowerCase() }));
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     if (step !== "otp") return;
     const interval = setInterval(() => setNow(Date.now()), 1000);

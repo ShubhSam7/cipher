@@ -4,9 +4,9 @@ import { apiFetch } from "@/lib/apiFetch";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
+import { ArrowBigUp, Bookmark, MessageSquare } from "lucide-react";
+import CommentSection from "@/components/feed/CommentSection";
 import { useUiStore } from "@/lib/store/uiStore";
-import { toneFor } from "@/lib/avatar";
 import { postLikeSchema } from "@/lib/validation/posts";
 import type { PostDTO } from "@/lib/posts";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,9 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
   const [isLoading, setIsLoading] = useState(false);
   const [pop, setPop] = useState(false);
   const [expanded, setExpanded] = useState(isDetail);
+  const [repliesOpen, setRepliesOpen] = useState(false);
+  // Hot: picked up real engagement (a reply counts double).
+  const hot = likes + 2 * post.commentCount >= 10;
   const href = `/post/${post.id}`;
   const author = `u/${post.author.user_handle}`;
   const isLong = post.content.length > CLAMP_CHARS;
@@ -100,20 +103,6 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
     }
   };
 
-  const handleShare = async () => {
-    const url = new URL(href, window.location.origin).toString();
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `Post by ${author}`, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success("Link copied");
-      }
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === "AbortError")) toast.error("Couldn't share this post");
-    }
-  };
-
   return (
     <article className={cn("card", !isDetail && "card--linked", isDetail && "post-entry--detail")}>
       {!isDetail && (
@@ -121,11 +110,14 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
       )}
 
       <header className="card-head">
-        <UserAvatar handle={post.author.user_handle} src={post.author.avatar} size="sm" />
         <p className="card-meta">
-          <Link href={`/u/${post.author.user_handle}`} className="handle relative z-10">u/{post.author.user_handle}</Link>
-          {post.community && <><span aria-hidden>·</span><Link href={`/c/${post.community.slug}`} className="community-chip relative z-10"><span className="tone-dot" data-tone={toneFor(post.community.slug)} aria-hidden />c/{post.community.slug}</Link></>}
-          <RelativeTime date={post.createdAt} className="text-muted-foreground" />
+          <UserAvatar handle={post.author.user_handle} size="sm" />
+          <Link href={`/u/${post.author.user_handle}`} className="handle relative z-10">{post.author.user_handle}</Link>
+          {post.community
+            ? <Link href={`/c/${post.community.slug}`} className="channel-tag relative z-10">#{post.community.slug}</Link>
+            : <span className="channel-tag">#general</span>}
+          <RelativeTime date={post.createdAt} />
+          {hot && <span className="hot-badge">HOT</span>}
         </p>
       </header>
 
@@ -151,27 +143,23 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
           aria-pressed={isLiked}
           data-pop={pop}
           onAnimationEnd={() => setPop(false)}
-          aria-label={`${isLiked ? "Unlike" : "Like"} post, ${likes} ${likes === 1 ? "like" : "likes"}`}
-          className="card-action disabled:opacity-60"
+          aria-label={`${isLiked ? "Remove upvote" : "Upvote"}, ${likes} ${likes === 1 ? "upvote" : "upvotes"}`}
+          className="card-action upvote disabled:opacity-60"
         >
-          <Heart className={cn(isLiked && "fill-current")} aria-hidden />
+          <ArrowBigUp className={cn(isLiked && "fill-current")} aria-hidden />
           <span className="mono">{likes}</span>
         </button>
-        <Link
-          href={`${href}#comments`}
-          aria-label={`${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}`}
-          className="card-action"
-        >
-          <MessageCircle aria-hidden />
-          <span className="mono">{post.commentCount}</span>
-        </Link>
-        <button type="button" onClick={handleSave} disabled={saving} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save post"} className="card-action">
+        {isDetail
+          ? <Link href="#comments" className="card-action" aria-label={`${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}><MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span></Link>
+          : <button type="button" className="card-action" aria-expanded={repliesOpen} onClick={() => setRepliesOpen(open => !open)}
+              aria-label={`${repliesOpen ? "Hide" : "Show"} ${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}>
+              <MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span>
+            </button>}
+        <button type="button" onClick={handleSave} disabled={saving} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save post"} className="card-action bookmark">
           <Bookmark className={cn(isSaved && "fill-current")} aria-hidden />
         </button>
-        <button type="button" onClick={handleShare} aria-label="Share post" className="card-action">
-          <Share2 aria-hidden />
-        </button>
       </div>
+      {repliesOpen && <div className="inline-replies"><CommentSection postId={post.id} postAuthorId={post.author.id} inline /></div>}
     </article>
   );
 }

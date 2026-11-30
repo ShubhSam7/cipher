@@ -5,7 +5,6 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Check, Share2 } from "lucide-react";
 import { apiJSON, jsonBody } from "@/lib/apiFetch";
-import { toneFor } from "@/lib/avatar";
 import type { PollDTO } from "@/lib/validation/polls";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/Button";
@@ -111,18 +110,17 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
   return (
     <article className="card" data-tone="peach">
       <header className="card-head">
-        {variant === "feed" && <UserAvatar handle={poll.creator.user_handle} src={poll.creator.avatar} size="sm" />}
         <p className="card-meta">
-          <Link href={`/u/${poll.creator.user_handle}`} className="handle">u/{poll.creator.user_handle}</Link>
-          <span aria-hidden>·</span>
+          {variant === "feed" && <UserAvatar handle={poll.creator.user_handle} size="sm" />}
+          <Link href={`/u/${poll.creator.user_handle}`} className="handle">{poll.creator.user_handle}</Link>
           {poll.community
-            ? <Link href={`/c/${poll.community.slug}`} className="community-chip"><span className="tone-dot" data-tone={toneFor(poll.community.slug)} aria-hidden />c/{poll.community.slug}</Link>
-            : <span className="community-chip">Campus-wide</span>}
+            ? <Link href={`/c/${poll.community.slug}`} className="channel-tag">#{poll.community.slug}</Link>
+            : <span className="channel-tag">#general</span>}
         </p>
         {variant === "feed" && <span className="type-badge">Poll</span>}
         {variant === "page" && (poll.ended
-          ? <span className="type-badge ends-badge" data-tone="neutral">Ended</span>
-          : <span className="type-badge ends-badge"><span className="tone-dot" aria-hidden />Ends in {timeLeft(poll.endsAt)}</span>)}
+          ? <span className="type-badge ends-badge">Ended</span>
+          : <span className="type-badge ends-badge"><span className="volt-dot" aria-hidden />Ends in {timeLeft(poll.endsAt)}</span>)}
       </header>
       <h3 className="card-title">{poll.question}</h3>
       {options}{multiVote}

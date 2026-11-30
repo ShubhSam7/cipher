@@ -17,7 +17,6 @@ import { createPostSchema, MAX_CONTENT_LENGTH } from "@/lib/validation/posts";
 import { pollSchema } from "@/lib/validation/polls";
 import { questionSchema } from "@/lib/validation/questions";
 import { UserAvatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/Button";
 
 type Mode = "post" | "question" | "poll";
 const MODES: { value: Mode; label: string; tone: string }[] = [
@@ -38,7 +37,7 @@ export function questionFromText(text: string) {
   return { input: null, error: title.length < 5 ? "Write a question of at least 5 characters." : "Add a little more detail: at least 10 characters." };
 }
 
-export default function Composer({ onCreated, initialMode = "post" }: { onCreated: (item: StreamItem) => void; initialMode?: Mode }) {
+export default function Composer({ onCreated, onClose, initialMode = "post" }: { onCreated: (item: StreamItem) => void; onClose?: () => void; initialMode?: Mode }) {
   const hydrated = useHydrated();
   const user = useAuthStore(state => state.user);
   const communitiesRevision = useUiStore(state => state.communitiesRevision);
@@ -89,7 +88,8 @@ export default function Composer({ onCreated, initialMode = "post" }: { onCreate
   const placeholder = mode === "post" ? `Something on your mind${hydrated && user ? `, u/${user.user_handle}` : ""}?` : mode === "question" ? "Ask IIIT Nagpur anything anonymously…" : "Ask a campus poll question…";
 
   return (
-    <form className="composer" onSubmit={event => { event.preventDefault(); void submit(); }}>
+    <form id="composer" className="composer" onSubmit={event => { event.preventDefault(); void submit(); }}
+      onKeyDown={event => { if (event.key === "Escape" && onClose) { event.preventDefault(); onClose(); } }}>
       <div className="composer-top">
         <div role="tablist" aria-label="Create" className="flex items-center gap-1">
           {MODES.map(option => <button key={option.value} type="button" role="tab" aria-selected={mode === option.value} className="composer-tab" data-tone={option.tone}
@@ -97,18 +97,19 @@ export default function Composer({ onCreated, initialMode = "post" }: { onCreate
             <span className="tone-dot" aria-hidden />{option.label}
           </button>)}
         </div>
-        {mode !== "question"
-          ? <select aria-label={mode === "poll" ? "Poll in" : "Post to"} className="composer-where" value={communityId} onChange={event => setCommunityId(event.target.value)} disabled={busy}>
-              <option value="">{mode === "poll" ? "Campus-wide" : "Campus feed"}</option>
-              {joined.map(community => <option key={community.id} value={community.id}>c/{community.slug}{community.isPublic ? "" : " (members)"}</option>)}
-            </select>
-          : <span className="metadata hidden sm:inline">Campus-wide</span>}
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[#525B70]">Posting as a pseudonym</span>
       </div>
+
+      {mode !== "question" && <div className="channel-pills pt-3" role="group" aria-label={mode === "poll" ? "Poll in" : "Post to"}>
+        <button type="button" className="channel-pill" aria-pressed={!communityId} disabled={busy} onClick={() => setCommunityId("")}>#general</button>
+        {joined.map(community => <button key={community.id} type="button" className="channel-pill" aria-pressed={communityId === community.id} disabled={busy}
+          onClick={() => setCommunityId(community.id)} title={community.isPublic ? undefined : "Members only"}>#{community.slug}</button>)}
+      </div>}
 
       <div className="composer-input">
         {hydrated && user ? <UserAvatar handle={user.user_handle} size="sm" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-muted" />}
         <label htmlFor="composer-text" className="sr-only">{mode === "poll" ? "Poll question" : mode === "question" ? "Question" : "Post"}</label>
-        <textarea id="composer-text" value={text} maxLength={LIMITS[mode]} rows={mode === "poll" ? 1 : 2} placeholder={placeholder} disabled={busy}
+        <textarea id="composer-text" autoFocus value={text} maxLength={LIMITS[mode]} rows={mode === "poll" ? 1 : 2} placeholder={placeholder} disabled={busy}
           onChange={event => setText(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); void submit(); } }} />
       </div>
@@ -125,18 +126,18 @@ export default function Composer({ onCreated, initialMode = "post" }: { onCreate
 
       <div className="composer-foot">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {mode === "post" && <span>Tag topics with <span className="hashtag">#hashtags</span></span>}
-          {mode === "question" && <span>First line becomes the title · <span className="text-[var(--tone-lavender-ink)]">Question</span></span>}
-          {mode === "poll" && <span>2–3 choices · <span className="text-[var(--tone-peach-ink)]">Live results</span> · ends in{" "}
+          {mode === "post" && <span>#hashtags make it findable</span>}
+          {mode === "question" && <span>First line becomes the title</span>}
+          {mode === "poll" && <span>2–3 choices · live results · ends in{" "}
             <select aria-label="Poll length" value={duration} onChange={event => setDuration(event.target.value as typeof duration)} disabled={busy}>
               {DURATIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select></span>}
           <span className="mono" aria-live="polite">{text.length}/{LIMITS[mode]}</span>
         </span>
-        <Button type="submit" size="sm" className="min-h-9 shrink-0" disabled={!ready || busy}>
+        <button type="submit" className="cobalt-btn shrink-0" disabled={!ready || busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          {mode === "post" ? "Post" : mode === "question" ? "Ask question" : "Create poll"}
-        </Button>
+          {mode === "poll" ? "Publish poll" : "Publish anonymously"}
+        </button>
       </div>
     </form>
   );
