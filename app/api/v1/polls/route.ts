@@ -1,20 +1,21 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { withAuth } from "@/lib/withAuth";
+import { GUEST_ID, withAuth, withViewer } from "@/lib/withAuth";
 import { isAdmin } from "@/lib/admin";
 import { HttpError } from "@/lib/route";
 import { pollSchema } from "@/lib/validation/polls";
 import { pollInclude, pollDTO, pollWhere } from "@/lib/polls";
 import { bumpVersion, cacheKeys } from "@/lib/cache";
-export const GET = withAuth(async (req, session) => {
+export const GET = withViewer(async (req, session) => {
+  const viewerId = session?.userId ?? GUEST_ID;
   const params = new URL(req.url).searchParams;
   const now = new Date();
   const take = Math.min(100, Math.max(1, Number(params.get("limit")) || 100));
   const activeOnly = params.get("status") === "active";
-  const visible = pollWhere(session.userId);
+  const visible = pollWhere(viewerId);
   const [active, ended, votesCast] = await Promise.all([
-    prisma.poll.findMany({ where: { AND: [visible, { closedAt: null, endsAt: { gt: now } }] }, orderBy: { createdAt: "desc" }, take, include: pollInclude(session.userId) }),
-    activeOnly ? [] : prisma.poll.findMany({ where: { AND: [visible, { OR: [{ closedAt: { not: null } }, { endsAt: { lte: now } }] }] }, orderBy: { createdAt: "desc" }, take, include: pollInclude(session.userId) }),
+    prisma.poll.findMany({ where: { AND: [visible, { closedAt: null, endsAt: { gt: now } }] }, orderBy: { createdAt: "desc" }, take, include: pollInclude(viewerId) }),
+    activeOnly ? [] : prisma.poll.findMany({ where: { AND: [visible, { OR: [{ closedAt: { not: null } }, { endsAt: { lte: now } }] }] }, orderBy: { createdAt: "desc" }, take, include: pollInclude(viewerId) }),
     activeOnly ? 0 : prisma.pollBallot.count({ where: { poll: visible } }),
   ]);
   return NextResponse.json({ polls: [...active, ...ended].map(poll => pollDTO(poll)), votesCast });

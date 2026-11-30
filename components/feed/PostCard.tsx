@@ -4,8 +4,11 @@ import { apiFetch } from "@/lib/apiFetch";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowBigUp, Bookmark, MessageSquare } from "lucide-react";
-import CommentSection from "@/components/feed/CommentSection";
+import { ArrowBigUp, Bookmark, EyeOff, Eye, MessageSquare, MoreHorizontal } from "lucide-react";
+import { useAuthStore } from "@/lib/store/authStore";
+import { useGuestGate } from "@/components/ViewerContext";
+import { apiJSON, jsonBody } from "@/lib/apiFetch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useUiStore } from "@/lib/store/uiStore";
 import { postLikeSchema } from "@/lib/validation/posts";
 import type { PostDTO } from "@/lib/posts";
@@ -45,7 +48,20 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
   const [isLoading, setIsLoading] = useState(false);
   const [pop, setPop] = useState(false);
   const [expanded, setExpanded] = useState(isDetail);
-  const [repliesOpen, setRepliesOpen] = useState(false);
+  const gate = useGuestGate();
+  const isOwn = useAuthStore(state => state.user?.id) === post.author.id;
+  const [hidden, setHidden] = useState(post.hiddenFromProfile);
+  const toggleHidden = async () => {
+    const next = !hidden;
+    setHidden(next);
+    try {
+      await apiJSON(`/api/v1/posts/${post.id}`, jsonBody("PATCH", { hiddenFromProfile: next }));
+      toast.success(next ? "Hidden from your profile. It stays in feeds." : "Shown on your profile again");
+    } catch (error) {
+      setHidden(!next);
+      toast.error(error instanceof Error ? error.message : "Couldn't update the post");
+    }
+  };
   // Hot: picked up real engagement (a reply counts double).
   const hot = likes + 2 * post.commentCount >= 10;
   const href = `/post/${post.id}`;
@@ -53,6 +69,7 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
   const isLong = post.content.length > CLAMP_CHARS;
 
   const handleLike = async () => {
+    if (gate("upvote")) return;
     if (isLoading) return;
     const previous = { likes, isLiked };
     setIsLoading(true);
@@ -81,6 +98,7 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
   const [saving, setSaving] = useState(false);
   const refreshSaved = useUiStore(state => state.refreshSaved);
   const handleSave = async () => {
+    if (gate("save posts")) return;
     if (saving) return;
     const next = !isSaved;
     setSaving(true);
@@ -118,7 +136,16 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
             : <span className="channel-tag">#general</span>}
           <RelativeTime date={post.createdAt} />
           {hot && <span className="hot-badge">HOT</span>}
+          {isOwn && hidden && <span className="hidden-tag" title="Only you see this post on your profile">HIDDEN FROM PROFILE</span>}
         </p>
+        {isOwn && <DropdownMenu>
+          <DropdownMenuTrigger className="card-action relative z-10 ml-auto" aria-label="Post options"><MoreHorizontal aria-hidden /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={toggleHidden}>
+              {hidden ? <><Eye className="h-4 w-4" aria-hidden /> Show on my profile</> : <><EyeOff className="h-4 w-4" aria-hidden /> Hide from my profile</>}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>}
       </header>
 
       <p className={cn("card-body", isLong && !expanded && "line-clamp-6")}>
@@ -149,17 +176,16 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
           <ArrowBigUp className={cn(isLiked && "fill-current")} aria-hidden />
           <span className="mono">{likes}</span>
         </button>
-        {isDetail
-          ? <Link href="#comments" className="card-action" aria-label={`${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}><MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span></Link>
-          : <button type="button" className="card-action" aria-expanded={repliesOpen} onClick={() => setRepliesOpen(open => !open)}
-              aria-label={`${repliesOpen ? "Hide" : "Show"} ${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}>
-              <MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span>
-            </button>}
+        {/* Comments live on the post page; the feed only links there. */}
+        <Link href={isDetail ? "#comments" : `${href}#comments`} className="card-action"
+          onClick={event => { if (!isDetail && gate("read and write replies")) event.preventDefault(); }}
+          aria-label={`${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}${isDetail ? "" : ", open post"}`}>
+          <MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span>
+        </Link>
         <button type="button" onClick={handleSave} disabled={saving} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save post"} className="card-action bookmark">
           <Bookmark className={cn(isSaved && "fill-current")} aria-hidden />
         </button>
       </div>
-      {repliesOpen && <div className="inline-replies"><CommentSection postId={post.id} postAuthorId={post.author.id} inline /></div>}
     </article>
   );
 }

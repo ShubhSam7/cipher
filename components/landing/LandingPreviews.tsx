@@ -27,14 +27,14 @@ export function ChannelPreview() {
         <ul className="mt-3" role="tablist" aria-label="Channels">
           {CHANNELS.map((channel, index) => <li key={channel.slug}>
             <button type="button" role="tab" aria-selected={index === active} className="directory-row" onClick={() => setActive(index)}>
-              <span>#{channel.slug}</span><span aria-hidden className="font-mono text-[11px] text-[#525B70]">→</span>
+              <span>#{channel.slug}</span><span aria-hidden className="font-mono text-[11px] text-[var(--muted-ink)]">→</span>
             </button>
           </li>)}
         </ul>
       </div>
       <div className="landing-cell" role="tabpanel" aria-label={`Top thread in #${slug}`}>
-        <p className="landing-kicker flex items-center justify-between"><span>Top thread · #{slug}</span><span className="text-[#525B70]">preview</span></p>
-        <article className="mt-5 border border-[rgba(0,56,255,.22)] bg-white p-5">
+        <p className="landing-kicker flex items-center justify-between"><span>Top thread · #{slug}</span><span className="text-[var(--muted-ink)]">preview</span></p>
+        <article className="mt-5 border border-[var(--hairline)] bg-[var(--surface)] p-5">
           <p className="card-meta"><Identicon seed={thread.alias} />{thread.alias}<span className="channel-tag">#{slug}</span><span>{thread.time}</span>{thread.ups + (isUp ? 1 : 0) >= 60 && <span className="hot-badge">HOT</span>}</p>
           <p className="card-body">{thread.body}</p>
           <div className="card-actions">
@@ -44,7 +44,7 @@ export function ChannelPreview() {
             <span className="card-action"><MessageSquare aria-hidden /><span className="mono">{thread.replies}</span></span>
           </div>
         </article>
-        <p className="mt-3 font-mono text-[11px] text-[#525B70]">Illustrative thread. Real conversations are visible after you verify.</p>
+        <p className="mt-3 font-mono text-[11px] text-[var(--muted-ink)]">Illustrative thread. Real conversations are visible after you verify.</p>
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function PollStrip() {
   const total = POLL.options.reduce((sum, option) => sum + option.votes, 0) + (choice === null ? 0 : 1);
   return (
     <div className="landing-cell" data-tone="peach">
-      <p className="landing-kicker flex items-center justify-between"><span className="flex items-center gap-2"><span className="volt-dot" aria-hidden />Campus poll</span><span className="text-[#525B70]">preview · 1-click</span></p>
+      <p className="landing-kicker flex items-center justify-between"><span className="flex items-center gap-2"><span className="volt-dot" aria-hidden />Campus poll</span><span className="text-[var(--muted-ink)]">preview · 1-click</span></p>
       <h3 className="mt-3 text-2xl font-bold">{POLL.question}</h3>
       <div className="poll-choices max-w-2xl" role="group" aria-label={POLL.question}>
         {POLL.options.map((option, index) => {

@@ -28,12 +28,11 @@ export default function SearchDialog() {
       <DialogContent className="max-w-lg p-0">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">Search posts, questions and polls, or type a #hashtag.</DialogDescription>
-        <form role="search" className="flex items-center gap-3 px-4 py-3" onSubmit={event => { event.preventDefault(); setOpen(false); router.push(feedSearchHref(value)); setValue(""); }}>
+        <form role="search" className="flex items-center gap-3 py-3 pl-4 pr-14" onSubmit={event => { event.preventDefault(); setOpen(false); router.push(feedSearchHref(value)); setValue(""); }}>
           <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
           <label htmlFor="global-search" className="sr-only">Search</label>
           <input id="global-search" autoFocus type="search" value={value} maxLength={MAX_SEARCH_LENGTH} onChange={event => setValue(event.target.value)}
             placeholder="Search posts, questions, polls or #tags" className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground" />
-          <span className="kbd mono hidden sm:inline">↵</span>
         </form>
       </DialogContent>
     </Dialog>

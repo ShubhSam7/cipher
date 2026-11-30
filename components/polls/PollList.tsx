@@ -8,7 +8,6 @@ import PollStreamCard from "@/components/home/PollStreamCard";
 import CreatePollDialog, { type PollDraft } from "./CreatePollDialog";
 import { EmptyState } from "@/components/EmptyState";
 import ResourceState from "@/components/ResourceState";
-import { Button } from "@/components/ui/Button";
 
 type Tab = "active" | "ended" | "mine";
 const TEMPLATES: (PollDraft & { label: string })[] = [
@@ -35,46 +34,46 @@ export default function PollList({ admin = false }: { admin?: boolean }) {
 
   return (
     <div className="home-grid">
-      <div className="home-main" data-tone="peach">
-        <header className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="flex items-center gap-2.5 text-[28px] font-bold leading-tight tracking-tight">Polls <span className="tone-dot h-2 w-2" aria-hidden /></h1>
-            <p className="mt-1 text-sm text-muted-foreground">Vote anonymously to see where campus stands.</p>
+      <div className="home-main">
+        <header className="page-strip">
+          <div className="min-w-0">
+            <h1>Polls</h1>
+            <p>Vote anonymously to see where campus stands.</p>
           </div>
-          <Button size="sm" className="min-h-10 shrink-0" onClick={() => setDraft({ question: "", options: ["", ""] })}><Plus size={16} aria-hidden />Create poll</Button>
+          <button type="button" className="cobalt-btn shrink-0" onClick={() => setDraft({ question: "", options: ["", ""] })}><Plus size={15} aria-hidden />Create poll</button>
         </header>
 
-        <div className="filter-bar" role="tablist" aria-label="Polls">
-          <div className="pill-row">
-            {tabs.map(item => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} className="pill" onClick={() => setTab(item.value)}>
-              {item.value === "active" && <span className="tone-dot" aria-hidden />}{item.label}<span className="mono text-xs text-muted-foreground">{data ? groups[item.value].length : ""}</span>
-            </button>)}
-          </div>
+        <div className="subtab-strip" role="tablist" aria-label="Polls">
+          {tabs.map(item => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} className="sort-tab" onClick={() => setTab(item.value)}>
+            {item.label} <span className="font-mono text-[11px] text-[var(--muted-ink)]">{data ? groups[item.value].length : ""}</span>
+          </button>)}
         </div>
 
-        {!data || error ? <ResourceState error={error} retry={refresh} /> : groups[tab].length
+        {!data || error ? <div className="p-6"><ResourceState error={error} retry={refresh} /></div> : groups[tab].length
           ? <div className="stream">{groups[tab].map(poll => <PollStreamCard key={`${poll.id}:${poll.voteCount}:${poll.hasVoted}:${poll.ended}`} poll={poll} variant="page"
               canManage={admin || poll.creator.id === userId} onChange={refresh} />)}</div>
-          : <EmptyState tone="peach" doodle="Burst" title={empty.title} body={empty.body} />}
+          : <div className="p-6"><EmptyState title={empty.title} body={empty.body} /></div>}
       </div>
 
-      <aside className="home-rail" aria-label="Campus pulse" data-tone="peach">
-        <p className="rail-label mb-0 px-1"><span>Campus pulse</span><span className="live-tag">Live</span></p>
-        <div className="stat-tiles">
-          <div className="stat-tile"><p className="metadata">Active polls</p><p className="stat-value mono">{data ? groups.active.length : "–"}</p></div>
-          <div className="stat-tile"><p className="metadata">Votes cast</p><p className="stat-value mono text-[var(--tone-peach-ink)]">{data ? data.votesCast : "–"}</p></div>
-        </div>
-        <section className="rail-card" aria-labelledby="templates">
-          <h2 id="templates" className="rail-label">Quick-start templates</h2>
-          <p className="metadata mb-3">Pick a campus starter to pre-fill a new poll in one click.</p>
+      <aside className="home-rail" aria-label="Poll stats">
+        <section className="rail-module" aria-labelledby="poll-stats">
+          <h2 id="poll-stats">Campus Pulse</h2>
+          <div className="pulse-grid grid-cols-2" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <div><p className="pulse-value">{data ? groups.active.length : "–"}</p><p className="pulse-label">Active polls</p></div>
+            <div><p className="pulse-value text-[var(--cobalt)]">{data ? data.votesCast : "–"}</p><p className="pulse-label">Votes cast</p></div>
+          </div>
+        </section>
+        <section className="rail-module" aria-labelledby="templates">
+          <h2 id="templates">Quick-start templates</h2>
+          <p className="mb-3 text-sm text-[var(--muted-ink)]">Pick a campus starter to pre-fill a new poll.</p>
           <ul className="space-y-2">{TEMPLATES.map(template => <li key={template.label}>
             <button type="button" className="template-btn" onClick={() => setDraft(template)}>
-              <span className="min-w-0"><span className="block text-sm font-medium">{template.label}</span><span className="metadata block text-xs">{template.communitySlug ? `c/${template.communitySlug}` : "Campus-wide"} · {template.options.length} options</span></span>
-              <Plus size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0"><span className="block text-sm font-medium">{template.label}</span><span className="block font-mono text-[11px] text-[var(--muted-ink)]">{template.communitySlug ? `#${template.communitySlug}` : "#general"} · {template.options.length} options</span></span>
+              <Plus size={14} className="shrink-0 text-[var(--cobalt)]" aria-hidden />
             </button>
           </li>)}</ul>
         </section>
-        <p className="rail-card rail-foot">100% pseudonymous · 1 vote per IIITN student</p>
+        <p className="mt-auto border-t border-[var(--hairline)] px-5 py-4 font-mono text-[10px] uppercase tracking-wider text-[var(--muted-ink)]">Pseudonymous · 1 vote per student</p>
       </aside>
 
       <CreatePollDialog draft={draft} onClose={poll => { setDraft(null); if (poll) { setTab("active"); refresh(); } }} />

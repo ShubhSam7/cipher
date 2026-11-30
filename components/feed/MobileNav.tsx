@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Home, Plus, Search, User } from "lucide-react";
 import { useUiStore } from "@/lib/store/uiStore";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Channels, IdentityModule } from "./Sidebar";
+import { Channels, ProfileRow } from "./Sidebar";
+import { useGuestGate, useSignedIn } from "@/components/ViewerContext";
 
 /** Below lg: a floating capsule for the main actions, and a sheet for channels and identity. */
 export default function MobileNav() {
@@ -15,7 +16,10 @@ export default function MobileNav() {
   const setComposerOpen = useUiStore(state => state.setComposerOpen);
   const menuOpen = useUiStore(state => state.isMenuOpen);
   const setMenuOpen = useUiStore(state => state.setMenuOpen);
+  const signedIn = useSignedIn();
+  const gate = useGuestGate();
   const compose = () => {
+    if (gate("post")) return;
     if (pathname === "/feed") { setComposerOpen(true); window.scrollTo({ top: 0 }); }
     else router.push("/feed?compose=1");
   };
@@ -28,15 +32,15 @@ export default function MobileNav() {
       <button type="button" onClick={() => setMenuOpen(true)}><User aria-hidden />You</button>
     </nav>
     <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-      <SheetContent aria-describedby={undefined} className="flex flex-col bg-[#F8F8F6] p-0 lg:hidden">
-        <div className="side-head"><SheetTitle className="wordmark">CIPHER</SheetTitle><span className="status-pill"><span className="volt-dot" aria-hidden />IIITN // ONLINE</span></div>
+      <SheetContent aria-describedby={undefined} className="flex flex-col bg-[var(--paper)] p-0 lg:hidden">
+        <div className="side-head"><SheetTitle className="wordmark">CIPHER</SheetTitle></div>
         <nav aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto">
           <div className="side-section"><p className="side-label">Go to</p><ul>
-            {[["Questions", "/questions"], ["Saved", "/saved"], ["Communities", "/community"], ["Settings", "/settings"], ["About", "/about"]].map(([name, href]) => <li key={href}><Link href={href} className="view-link" onClick={() => setMenuOpen(false)} aria-current={pathname.startsWith(href) ? "page" : undefined}>{name}</Link></li>)}
+            {[["Popular", "/feed?sort=popular"], ["Questions", "/questions"], ["Saved", "/saved"], ["Communities", "/community"], ["Settings", "/settings"], ["About", "/about"]].map(([name, href]) => <li key={href}><Link href={href} className="view-link" onClick={() => setMenuOpen(false)} aria-current={pathname.startsWith(href) ? "page" : undefined}>{name}</Link></li>)}
           </ul></div>
-          <div className="side-section border-b-0"><p className="side-label">Channels</p><Channels onNavigate={() => setMenuOpen(false)} /></div>
+          {signedIn && <div className="side-section border-b-0"><p className="side-label">Channels</p><Channels onNavigate={() => setMenuOpen(false)} /></div>}
         </nav>
-        <IdentityModule />
+        <ProfileRow onNavigate={() => setMenuOpen(false)} />
       </SheetContent>
     </Sheet>
   </>;

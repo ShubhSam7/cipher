@@ -29,7 +29,7 @@ export default function ControlStrip({ sort, range, query, composerOpen, onSort,
       <form role="search" className="strip-search" onSubmit={event => { event.preventDefault(); router.push(feedSearchHref(value)); (document.activeElement as HTMLElement | null)?.blur(); }}>
         <label htmlFor="strip-search" className="sr-only">Search posts, questions and #tags</label>
         <input id="strip-search" type="search" value={value} maxLength={MAX_SEARCH_LENGTH} placeholder="search posts, #tags…" onChange={event => setValue(event.target.value)} />
-        <span className="keycap text-[#525B70]" aria-hidden>/</span>
+        <span className="keycap text-[var(--muted-ink)]" aria-hidden>/</span>
       </form>
       <button type="button" className="cobalt-btn" aria-expanded={composerOpen} aria-controls="composer" onClick={onToggleComposer}>
         {composerOpen ? <X size={15} aria-hidden /> : <Plus size={15} aria-hidden />}{composerOpen ? "Close" : "New Post"}<span className="keycap hidden sm:inline-flex" aria-hidden>N</span>

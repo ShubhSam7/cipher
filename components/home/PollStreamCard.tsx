@@ -5,6 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Check, Share2 } from "lucide-react";
 import { apiJSON, jsonBody } from "@/lib/apiFetch";
+import { shareLink } from "@/lib/share";
+import { useGuestGate } from "@/components/ViewerContext";
 import type { PollDTO } from "@/lib/validation/polls";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/Button";
@@ -32,6 +34,7 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
   const [choices, setChoices] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const gate = useGuestGate();
   const results = poll.results;
   const canVote = !results && !poll.ended && !poll.hasVoted;
   const top = results ? Math.max(...results.options.map(option => option.percentage)) : 0;
@@ -67,20 +70,12 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
   }
 
   const choose = (id: string) => {
-    if (!canVote || busy) return;
+    if (!canVote || busy || gate("vote")) return;
     if (!poll.allowMultiple) return void vote([id]);
     setChoices(previous => previous.includes(id) ? previous.filter(choice => choice !== id) : [...previous, id]);
   };
 
-  const share = async () => {
-    const url = new URL("/polls", window.location.origin).toString();
-    try {
-      if (navigator.share) await navigator.share({ title: poll.question, url });
-      else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("Couldn't share this poll");
-    }
-  };
+  const share = () => shareLink(`/polls/${poll.id}`, poll.question);
 
   const votes = `${poll.voteCount} ${poll.voteCount === 1 ? "vote" : "votes"}`;
 
@@ -102,7 +97,7 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
   const multiVote = canVote && poll.allowMultiple && choices.length > 0 && <Button size="sm" className="mt-3" disabled={busy} onClick={() => vote(choices)}>{busy ? "Voting…" : `Vote (${choices.length})`}</Button>;
 
   if (compact) return <div data-tone="peach">
-    <p className="text-[15px] font-semibold leading-snug">{poll.question}</p>
+    <p className="text-[15px] font-semibold leading-snug"><Link href={`/polls/${poll.id}`} className="hover:underline hover:underline-offset-4">{poll.question}</Link></p>
     {options}{multiVote}
     <p className="poll-foot mono"><span>{votes}</span><span>{poll.hasVoted ? "Vote recorded" : poll.allowMultiple ? "Pick one or more" : "1-click vote"}</span></p>
   </div>;
@@ -122,7 +117,7 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
           ? <span className="type-badge ends-badge">Ended</span>
           : <span className="type-badge ends-badge"><span className="volt-dot" aria-hidden />Ends in {timeLeft(poll.endsAt)}</span>)}
       </header>
-      <h3 className="card-title">{poll.question}</h3>
+      <h3 className="card-title"><Link href={`/polls/${poll.id}`} className="hover:underline hover:underline-offset-4">{poll.question}</Link></h3>
       {options}{multiVote}
       <footer className="poll-card-foot">
         <span><span className="text-foreground">{votes}</span> · {canVote ? (poll.allowMultiple ? "Pick one or more" : "Anonymous voting") : poll.ended ? "Final results" : "Anonymous voting"}</span>
