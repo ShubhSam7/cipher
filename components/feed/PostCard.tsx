@@ -9,7 +9,6 @@ import { useAuthStore } from "@/lib/store/authStore";
 import { useGuestGate } from "@/components/ViewerContext";
 import { apiJSON, jsonBody } from "@/lib/apiFetch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import CommentSection from "@/components/feed/CommentSection";
 import { useUiStore } from "@/lib/store/uiStore";
 import { postLikeSchema } from "@/lib/validation/posts";
 import type { PostDTO } from "@/lib/posts";
@@ -49,7 +48,6 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
   const [isLoading, setIsLoading] = useState(false);
   const [pop, setPop] = useState(false);
   const [expanded, setExpanded] = useState(isDetail);
-  const [repliesOpen, setRepliesOpen] = useState(false);
   const gate = useGuestGate();
   const isOwn = useAuthStore(state => state.user?.id) === post.author.id;
   const [hidden, setHidden] = useState(post.hiddenFromProfile);
@@ -178,17 +176,16 @@ export default function PostCard({ post, isDetail = false, onUnsave }: PostCardP
           <ArrowBigUp className={cn(isLiked && "fill-current")} aria-hidden />
           <span className="mono">{likes}</span>
         </button>
-        {isDetail
-          ? <Link href="#comments" className="card-action" aria-label={`${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}><MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span></Link>
-          : <button type="button" className="card-action" aria-expanded={repliesOpen} onClick={() => { if (!gate("read and write replies")) setRepliesOpen(open => !open); }}
-              aria-label={`${repliesOpen ? "Hide" : "Show"} ${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`}>
-              <MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span>
-            </button>}
+        {/* Comments live on the post page; the feed only links there. */}
+        <Link href={isDetail ? "#comments" : `${href}#comments`} className="card-action"
+          onClick={event => { if (!isDetail && gate("read and write replies")) event.preventDefault(); }}
+          aria-label={`${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}${isDetail ? "" : ", open post"}`}>
+          <MessageSquare aria-hidden /><span className="mono">{post.commentCount}</span>
+        </Link>
         <button type="button" onClick={handleSave} disabled={saving} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved" : "Save post"} className="card-action bookmark">
           <Bookmark className={cn(isSaved && "fill-current")} aria-hidden />
         </button>
       </div>
-      {repliesOpen && <div className="inline-replies"><CommentSection postId={post.id} postAuthorId={post.author.id} inline /></div>}
     </article>
   );
 }

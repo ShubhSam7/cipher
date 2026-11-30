@@ -3,13 +3,14 @@
 import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
-import type { CommentData } from "@/lib/comments";
-import { CornerDownRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { countDescendants, type CommentData } from "@/lib/comments";
 import { UserAvatar } from "@/components/ui/avatar";
 import RelativeTime from "@/components/RelativeTime";
 
 const VISIBLE_REPLIES = 3;
+/** Deepest level drawn inline (0 = the thread's root). Deeper replies open as their own thread. */
+export const MAX_DEPTH = 2;
 
 export type { CommentData } from "@/lib/comments";
 
@@ -24,20 +25,32 @@ interface CommentCardProps {
   replyComposer?: ReactNode;
   busy?: boolean;
   onCollapse?: (comment: CommentData) => void;
+  /** Opens this comment as the root of its own thread view. */
+  onFocusThread?: (comment: CommentData) => void;
   newIds?: ReadonlySet<string>;
+  depth?: number;
 }
 
-type RowProps = Omit<CommentCardProps, "repliesByParent" | "onCollapse"> & { replyingTo?: CommentData; isRoot?: boolean };
+const EMPTY = new Map<string, CommentData[]>();
 
-function CommentRow({ comment, replyingTo, isRoot, currentUserId, postAuthorId, onReply, onDelete, activeReplyId, replyComposer, busy, newIds }: RowProps) {
+/** A comment and its replies, nested with a guide line you can click to collapse. */
+export default function CommentCard(props: CommentCardProps) {
+  const { comment, repliesByParent = EMPTY, currentUserId, postAuthorId, onReply, onDelete, activeReplyId, replyComposer, busy, onCollapse, onFocusThread, newIds, depth = 0 } = props;
   const reduce = usePrefersReducedMotion();
+  const [collapsed, setCollapsed] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const replies = repliesByParent.get(comment.id) ?? [];
+  const total = replies.length ? countDescendants(repliesByParent, comment.id) : 0;
+  const revealNew = replies.some(reply => newIds?.has(reply.id));
+  const visible = showAll || revealNew ? replies : replies.slice(0, VISIBLE_REPLIES);
+  const hidden = replies.length - visible.length;
   const isOwn = currentUserId === comment.author.id;
+  const collapse = () => { onCollapse?.(comment); setCollapsed(true); };
+
   return (
-    <m.li id={`comment-${comment.id}`} initial={!reduce && newIds?.has(comment.id) ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .16 }} className="min-w-0 scroll-mt-24">
-      <article className={isRoot ? "comment-row comment-row--root" : "comment-row"} aria-label={`Comment by ${comment.author.user_handle}`}>
-        {replyingTo && <p className="replying-to">
-          <CornerDownRight size={12} aria-hidden />replying to <a href={`#comment-${replyingTo.id}`}>u/{replyingTo.author.user_handle}</a>
-        </p>}
+    <m.li id={`comment-${comment.id}`} initial={!reduce && newIds?.has(comment.id) ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: .16 }}
+      className={depth === 0 ? "thread-node thread-node--root" : "thread-node"}>
+      <article className="comment-row" aria-label={`Comment by ${comment.author.user_handle}`}>
         <p className="comment-meta">
           <UserAvatar handle={comment.author.user_handle} size="sm" />
           <Link href={`/u/${comment.author.user_handle}`} className="comment-handle">u/{comment.author.user_handle}</Link>
@@ -52,50 +65,25 @@ function CommentRow({ comment, replyingTo, isRoot, currentUserId, postAuthorId, 
         </div>
       </article>
       {activeReplyId === comment.id && <div id={`reply-form-${comment.id}`} className="comment-inline-composer">{replyComposer}</div>}
+
+      {replies.length > 0 && depth >= MAX_DEPTH && (
+        <button type="button" className="continue-thread" onClick={() => onFocusThread?.(comment)}>
+          Continue this thread → <span className="font-mono">({total} {total === 1 ? "reply" : "replies"})</span>
+        </button>
+      )}
+
+      {replies.length > 0 && depth < MAX_DEPTH && (collapsed
+        ? <button type="button" className="thread-collapsed" aria-expanded={false} aria-controls={`replies-${comment.id}`} onClick={() => setCollapsed(false)}>
+            ▸ u/{comment.author.user_handle} · {total} {total === 1 ? "reply" : "replies"} hidden
+          </button>
+        : <div className="thread-children-wrap">
+            <button type="button" className="thread-guide" aria-expanded aria-controls={`replies-${comment.id}`} onClick={collapse}
+              aria-label={`Collapse ${total} ${total === 1 ? "reply" : "replies"} to u/${comment.author.user_handle}`} title="Collapse thread" />
+            <ul id={`replies-${comment.id}`} className="thread-children" aria-label={`Replies to u/${comment.author.user_handle}`}>
+              {visible.map(reply => <CommentCard key={reply.id} {...props} comment={reply} depth={depth + 1} />)}
+              {hidden > 0 && <li><button type="button" className="thread-more" onClick={() => setShowAll(true)}>Show {hidden} more {hidden === 1 ? "reply" : "replies"}</button></li>}
+            </ul>
+          </div>)}
     </m.li>
-  );
-}
-
-/**
- * One top-level comment and its whole thread, shown on two levels only: every reply sits in a
- * single indented list in time order, and names the comment it answers when that isn't the
- * top-level one. The data keeps its full nesting.
- */
-export default function CommentCard({ comment, repliesByParent, onCollapse, newIds, ...rowProps }: CommentCardProps) {
-  const [collapsed, setCollapsed] = useState(false);
-  const [showAll, setShowAll] = useState(false);
-  const { replies, byId } = useMemo(() => {
-    const all: CommentData[] = [];
-    const pending = [...(repliesByParent?.get(comment.id) ?? [])];
-    while (pending.length) {
-      const next = pending.shift()!;
-      all.push(next);
-      pending.push(...(repliesByParent?.get(next.id) ?? []));
-    }
-    all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    return { replies: all, byId: new Map([comment, ...all].map(item => [item.id, item])) };
-  }, [comment, repliesByParent]);
-
-  const revealNew = replies.some(reply => newIds?.has(reply.id));
-  const visible = showAll || revealNew ? replies : replies.slice(0, VISIBLE_REPLIES);
-  const hidden = replies.length - visible.length;
-
-  return (
-    <li className="comment-thread">
-      <ul>
-        <CommentRow comment={comment} isRoot newIds={newIds} {...rowProps} />
-      </ul>
-      {replies.length > 0 && <button type="button" className="thread-toggle" aria-expanded={!collapsed} aria-controls={`replies-${comment.id}`}
-        onClick={() => { if (!collapsed) onCollapse?.(comment); setCollapsed(value => !value); }}>
-        {collapsed ? "▸" : "▾"} {replies.length} {replies.length === 1 ? "reply" : "replies"}
-      </button>}
-      {replies.length > 0 && <ul id={`replies-${comment.id}`} hidden={collapsed} className="thread-replies" aria-label={`Replies to u/${comment.author.user_handle}`}>
-        {visible.map(reply => {
-          const parent = reply.parentId ? byId.get(reply.parentId) : undefined;
-          return <CommentRow key={reply.id} comment={reply} replyingTo={parent && parent.id !== comment.id ? parent : undefined} newIds={newIds} {...rowProps} />;
-        })}
-        {hidden > 0 && <li><button type="button" className="thread-toggle" onClick={() => setShowAll(true)}>Show {hidden} more {hidden === 1 ? "reply" : "replies"}</button></li>}
-      </ul>}
-    </li>
   );
 }

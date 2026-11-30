@@ -35,3 +35,16 @@ export function commentBranchIds(comments: CommentData[], rootId: string) {
   }
   return removed;
 }
+
+/** Every reply under a comment, at any depth. */
+export function countDescendants(repliesByParent: ReadonlyMap<string, CommentData[]>, id: string): number {
+  return (repliesByParent.get(id) ?? []).reduce((total, reply) => total + 1 + countDescendants(repliesByParent, reply.id), 0);
+}
+
+/** How many ancestors a comment has (top-level comments are 0). */
+export function commentDepth(comments: CommentData[], id: string): number {
+  const byId = new Map(comments.map(comment => [comment.id, comment]));
+  let depth = 0;
+  for (let current = byId.get(id); current?.parentId && byId.has(current.parentId) && depth < comments.length; current = byId.get(current.parentId)) depth++;
+  return depth;
+}

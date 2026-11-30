@@ -51,9 +51,11 @@ test("nested comments all expose Reply, and the editor follows the selected comm
   expect(html).toContain('id="comment-grandchild"');
   expect(html.indexOf('id="reply-form-child"')).toBeGreaterThan(html.indexOf("Body child"));
   expect(html.indexOf('id="reply-form-child"')).toBeLessThan(html.indexOf("Body grandchild"));
-  // Two visual levels: the grandchild sits in the same reply list and names who it answers.
-  expect(html).toContain("thread-replies");
-  expect(html).toMatch(/replying to <a href="#comment-child">u\/quiet_orbit<\/a>/);
+  // Real nesting: the grandchild sits inside the child's own reply list.
+  const childList = html.indexOf('id="replies-child"');
+  expect(childList).toBeGreaterThan(html.indexOf('id="comment-child"'));
+  expect(html.indexOf('id="comment-grandchild"')).toBeGreaterThan(childList);
+  expect(html).not.toContain("replying to");
 });
 
 test("a newly created fourth reply remains visible rather than hiding behind Show more", () => {
@@ -87,4 +89,17 @@ test("the comments endpoint returns the complete thread for recursive rendering"
   expect(response.status).toBe(200);
   expect((await response.json()).comments).toEqual(rows);
   expect(state.db.comment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { postId: "post" } }));
+});
+
+test("a long reply chain nests three levels and opens the rest as its own thread", () => {
+  const rows = [comment("c1"), comment("c2", "c1"), comment("c3", "c2"), comment("c4", "c3"), comment("c5", "c4")];
+  const html = renderToStaticMarkup(createElement(MotionProvider, null, createElement(CommentCard, {
+    comment: rows[0], repliesByParent: groupComments(rows).repliesByParent, onDelete: () => {}, onFocusThread: () => {},
+  })));
+  for (const id of ["c1", "c2", "c3"]) expect(html).toContain(`id="comment-${id}"`);
+  expect(html).not.toContain('id="comment-c4"');
+  expect(html).not.toContain('id="comment-c5"');
+  expect(html).toMatch(/Continue this thread →.*\(2 replies\)/);
+  // Every nested level gets a guide line that collapses it.
+  expect((html.match(/class="thread-guide"/g) ?? []).length).toBe(2);
 });
