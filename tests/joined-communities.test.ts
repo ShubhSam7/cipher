@@ -9,13 +9,12 @@ vi.mock("@/lib/hooks/useApi", () => ({ useApi: () => ({ data: { communities: [
   { id: "photo", slug: "photo-club", name: "Photography", isMember: true },
   { id: "chess", slug: "chess", name: "Chess", isMember: false },
 ] }, error: null, refresh: () => {} }) }));
-import NavList from "@/components/nav/NavList";
+import { Channels } from "@/components/feed/Sidebar";
 
-test("joined communities appear in their own section after the main links", () => {
-  const html = renderToStaticMarkup(createElement(NavList));
-  expect(html.indexOf('class="sidebar-joined"')).toBeGreaterThan(html.indexOf('href="/saved"'));
-  expect(html).toMatch(/<h2[^>]*>Communities<\/h2>/);
-  expect(html).toContain('href="/c/photo-club"');
-  expect(html).toContain('title="c/Photography" aria-current="page"');
-  expect(html).not.toContain('href="/c/chess"');
+test("channels list every community, joined ones first, and mark the current one", () => {
+  const html = renderToStaticMarkup(createElement(Channels));
+  expect(html.indexOf('href="/c/photo-club"')).toBeLessThan(html.indexOf('href="/c/chess"'));
+  expect(html).toContain('href="/feed"');
+  expect(html.match(/<a[^>]*href="\/c\/photo-club"[^>]*>/)?.[0]).toContain('aria-current="page"');
+  expect(html).toContain('aria-label="joined"');
 });

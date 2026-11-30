@@ -1,113 +1,91 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { Check, Plus, Search } from "lucide-react";
-import { apiJSON, jsonBody } from "@/lib/apiFetch";
 import { useApi } from "@/lib/hooks/useApi";
 import { useUiStore } from "@/lib/store/uiStore";
-import { toneFor } from "@/lib/avatar";
-import { feedSearchHref } from "@/lib/search";
-import { MAX_SEARCH_LENGTH } from "@/lib/validation/search";
 import type { CommunityDTO } from "@/lib/validation/communities";
 import type { PollDTO } from "@/lib/validation/polls";
+import type { StreamItem, StreamResponse } from "@/lib/validation/stream";
 import type { TrendingTag } from "@/lib/trending";
 import { Skeleton } from "@/components/ui/skeleton";
 import PollStreamCard from "./PollStreamCard";
 
-function RailSearch() {
-  const router = useRouter();
-  const [value, setValue] = useState("");
+function CampusPulse() {
+  const revision = useUiStore(state => state.communitiesRevision);
+  const polls = useApi<{ polls: PollDTO[] }>("/api/v1/polls?status=active&limit=100");
+  const trending = useApi<{ tags: TrendingTag[] }>("/api/v1/trending");
+  const communities = useApi<{ communities: CommunityDTO[] }>(`/api/v1/communities?revision=${revision}`);
+  const stats = [
+    { label: "Live polls", value: polls.data?.polls.length },
+    { label: "Hot tags", value: trending.data?.tags.length },
+    { label: "Channels", value: communities.data?.communities.length },
+  ];
   return (
-    <form role="search" className="rail-search" onSubmit={event => { event.preventDefault(); router.push(feedSearchHref(value)); }}>
-      <label htmlFor="rail-search" className="sr-only">Search posts, questions and #tags</label>
-      <Search size={15} aria-hidden />
-      <input id="rail-search" type="search" value={value} maxLength={MAX_SEARCH_LENGTH} placeholder="Search posts, #tags, questions…" onChange={event => setValue(event.target.value)} />
-    </form>
+    <section className="rail-module" aria-labelledby="pulse">
+      <h2 id="pulse"><span>Campus Pulse</span><span className="flex items-center gap-1.5 text-[#0A0E1A]"><span className="volt-dot" aria-hidden />live</span></h2>
+      <div className="pulse-grid">{stats.map(stat => <div key={stat.label}>
+        <p className="pulse-value">{stat.value ?? "–"}</p><p className="pulse-label">{stat.label}</p>
+      </div>)}</div>
+      {!!trending.data?.tags.length && <ul className="mt-3 flex flex-wrap gap-1.5">{trending.data.tags.map((tag, index) => <li key={tag.id}>
+        <Link href={`/feed?tag=${encodeURIComponent(tag.name)}`} className={index === 0 ? "hot-badge inline-block" : "channel-pill inline-flex items-center"}>#{tag.name} <span className="opacity-70">{tag.useCount}</span></Link>
+      </li>)}</ul>}
+    </section>
   );
 }
 
-function QuickPoll() {
+function ActivePoll() {
   const { data, error } = useApi<{ polls: PollDTO[] }>("/api/v1/polls?status=active&limit=1");
   const poll = data?.polls[0];
   return (
-    <section className="rail-card" aria-labelledby="quick-poll" data-tone="peach">
-      <h2 id="quick-poll" className="rail-label"><span>Quick poll of the day</span><span className="tone-dot" aria-hidden /></h2>
+    <section className="rail-module" aria-labelledby="active-poll">
+      <h2 id="active-poll"><span>Active Campus Poll</span><Link href="/polls" className="normal-case tracking-normal text-[#525B70] hover:text-[#0038FF]">all →</Link></h2>
       {error ? <p className="metadata">Couldn’t load polls.</p>
         : !data ? <div className="space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
         : poll ? <PollStreamCard key={poll.id} poll={poll} variant="compact" />
-        : <p className="metadata">No open polls. Start one from the Poll tab.</p>}
+        : <p className="metadata">No open polls. Press <span className="keycap">N</span> and pick Poll to start one.</p>}
     </section>
   );
 }
 
-function OnTheRadar({ activeTag }: { activeTag: string | null }) {
-  const { data, error } = useApi<{ tags: TrendingTag[] }>("/api/v1/trending");
+const titleOf = (item: StreamItem) => item.kind === "post" ? item.post.content : item.kind === "question" ? item.question.title : item.poll.question;
+const hrefOf = (item: StreamItem) => item.kind === "post" ? `/post/${item.id}` : item.kind === "question" ? `/questions/${item.id}` : "/polls";
+const metaOf = (item: StreamItem) => item.kind === "post" ? `${item.post.likeCount} up · ${item.post.commentCount} re` : item.kind === "question" ? `${item.question.answerCount} answers` : `${item.poll.voteCount} votes`;
+
+function HotIndex() {
+  const today = useApi<StreamResponse>("/api/v1/stream?sort=popular&range=day&limit=4");
+  // Quiet day: fall back to the month so the index is never empty without reason.
+  const week = useApi<StreamResponse>(today.data && today.data.items.length < 4 ? "/api/v1/stream?sort=popular&range=month&limit=4" : null);
+  const items = (week.data?.items.length ?? 0) > (today.data?.items.length ?? 0) ? week.data!.items : today.data?.items;
   return (
-    <section className="rail-card" aria-labelledby="on-the-radar">
-      <h2 id="on-the-radar" className="rail-label"><span>On the radar</span><span className="live-tag">Live</span></h2>
-      {error ? <p className="metadata">Couldn’t load trending tags.</p>
-        : !data ? <div className="flex flex-wrap gap-2">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-8 w-20" />)}</div>
-        : data.tags.length ? <ul className="tag-cloud">{data.tags.map((tag, index) => <li key={tag.id}>
-            <Link href={`/feed?tag=${encodeURIComponent(tag.name)}`} className="tag-chip" aria-current={activeTag === tag.name ? "page" : undefined}>
-              {index === 0 && <span className="tone-dot" data-tone="peach" aria-hidden />}#{tag.name}<span className="mono">{tag.useCount}</span>
+    <section className="rail-module" aria-labelledby="hot-index">
+      <h2 id="hot-index"><span>Hot Index</span><span className="text-[#525B70] normal-case tracking-normal">{week.data ? "this month" : "today"}</span></h2>
+      {!items ? <div className="space-y-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-8 w-full" />)}</div>
+        : items.length ? <ol className="hot-index">{items.slice(0, 4).map((item, index) => <li key={`${item.kind}:${item.id}`}>
+            <Link href={hrefOf(item)}>
+              <span className="hot-rank">{String(index + 1).padStart(2, "0")}</span>
+              <span className="min-w-0"><span className="hot-title">{titleOf(item)}</span><span className="mt-1 block font-mono text-[11px] text-[#525B70]">{item.kind} · {metaOf(item)}</span></span>
             </Link>
-          </li>)}</ul>
-        : <p className="metadata">Use a #hashtag and start the next one.</p>}
+          </li>)}</ol>
+        : <p className="metadata">Nothing hot yet.</p>}
     </section>
   );
 }
 
-function ActiveCommunities() {
-  const revision = useUiStore(state => state.communitiesRevision);
-  const refreshCommunities = useUiStore(state => state.refreshCommunities);
-  const { data, error } = useApi<{ communities: CommunityDTO[] }>(`/api/v1/communities?revision=${revision}`);
-  const [busy, setBusy] = useState<string | null>(null);
-  const top = [...(data?.communities ?? [])].sort((a, b) => b.memberCount - a.memberCount).slice(0, 4);
-
-  async function toggle(community: CommunityDTO) {
-    setBusy(community.id);
-    try {
-      await apiJSON(`/api/v1/communities/${encodeURIComponent(community.slug)}/membership`, jsonBody(community.isMember ? "DELETE" : "POST"));
-      refreshCommunities();
-      toast.success(community.isMember ? `Left c/${community.slug}` : `Joined c/${community.slug}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Request failed");
-    } finally {
-      setBusy(null);
-    }
-  }
-
+export default function RightRail() {
   return (
-    <section className="rail-card" aria-labelledby="active-communities">
-      <h2 id="active-communities" className="rail-label"><span>Active communities</span><Link href="/community" className="normal-case tracking-normal hover:text-foreground">All</Link></h2>
-      {error ? <p className="metadata">Couldn’t load communities.</p>
-        : !data ? <div className="community-tiles">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-14" />)}</div>
-        : top.length ? <ul className="community-tiles">{top.map(community => <li key={community.id} className="community-tile">
-            <Link href={`/c/${encodeURIComponent(community.slug)}`} className="min-w-0">
-              <span className="name"><span className="tone-dot" data-tone={toneFor(community.slug)} aria-hidden /><span className="truncate">{community.slug}</span></span>
-              <span className="metadata mono block text-[11px]">{community.memberCount} mem</span>
-            </Link>
-            <button type="button" className="join-toggle" aria-pressed={community.isMember} disabled={busy === community.id}
-              aria-label={community.isMember ? `Leave c/${community.slug}` : `Join c/${community.slug}`} onClick={() => toggle(community)}>
-              {community.isMember ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
-            </button>
-          </li>)}</ul>
-        : <p className="metadata">No communities yet.</p>}
-    </section>
-  );
-}
-
-export default function RightRail({ activeTag }: { activeTag: string | null }) {
-  return (
-    <aside className="home-rail" aria-label="Campus pulse">
-      <RailSearch />
-      <QuickPoll />
-      <OnTheRadar activeTag={activeTag} />
-      <ActiveCommunities />
-      <p className="rail-foot">Pseudonymous by design · IIIT Nagpur · <Link href="/about" className="hover:text-foreground">About</Link> · © {new Date().getFullYear()} Cipher</p>
+    <aside className="home-rail" aria-label="Campus context">
+      <CampusPulse />
+      <ActivePoll />
+      <HotIndex />
+      <section className="rail-module border-b-0" aria-labelledby="shortcuts">
+        <h2 id="shortcuts">Keyboard</h2>
+        <ul className="shortcut-list">
+          <li><span>New post</span><span className="keycap">N</span></li>
+          <li><span>Search</span><span className="keycap">/</span></li>
+          <li><span>Rotate alias</span><span className="keycap">R</span></li>
+        </ul>
+      </section>
+      <p className="mt-auto border-t border-[rgba(0,56,255,.22)] px-5 py-4 font-mono text-[10px] uppercase tracking-wider text-[#525B70]">Pseudonymous by design · IIIT Nagpur · <Link href="/about" className="hover:text-[#0038FF]">about</Link></p>
     </aside>
   );
 }
