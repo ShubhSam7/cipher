@@ -209,7 +209,7 @@ export default function SignupPage() {
 
       <form onSubmit={submit} className="space-y-5" noValidate>
         {error && (
-          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <div role="alert" className="error-panel text-sm">
             {error} {error.toLowerCase().includes("already exists") && <Link href="/signin" className="underline">Sign in</Link>}
           </div>
         )}

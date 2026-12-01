@@ -136,13 +136,13 @@ export default function CommentSection({ postId, postAuthorId }: { postId: strin
   const replyComposer = replyTo && <CommentComposer key={replyTo.id} replyTo={replyTo} value={replyContent} onChange={setReplyContent} onSubmit={() => void submitComment(replyTo)} onCancel={cancelReply} busy={busy || loading} submitting={submittingId === replyTo.id} error={replyError} />;
 
   return <section id="comments" className="mt-8 min-w-0 scroll-mt-20" aria-labelledby="comments-heading">
-    <h2 id="comments-heading" className="mb-4 text-xl font-bold">Comments {!loading && <span className="text-muted-foreground">({comments.length})</span>}</h2>
+    <h2 id="comments-heading" className="comments-title mb-4">Comments{!loading && <> ({comments.length})</>}</h2>
     <CommentComposer value={newComment} onChange={setNewComment} onSubmit={() => void submitComment(null)} busy={busy || loading || !!loadError} submitting={submittingId === null} error={commentError} />
     {loading && <div className="mt-4 space-y-3" aria-busy="true" aria-label="Loading comments">{[0, 1].map(index => <Skeleton key={index} className="h-24 w-full rounded-xl" />)}</div>}
     {loadError && <div role="alert" className="feedback-panel mt-4"><p>{loadError}</p><Button variant="outline" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Try again</Button></div>}
     {!loading && !loadError && !comments.length && <div className="mt-4"><EmptyState tone="sky" title="No comments yet. Start the conversation." /></div>}
     {focused && <div id="comments-focus" className="thread-focus-bar scroll-mt-20">
-      <button type="button" className="ghost-btn" onClick={() => focusThread(null)}>← Back to all comments</button>
+      <button type="button" className="btn-secondary" onClick={() => focusThread(null)}>← Back to all comments</button>
       {focusedParent && <p className="thread-focus-context">replying to <button type="button" onClick={() => focusThread(focusedParent)}>u/{focusedParent.author.user_handle}</button> · <button type="button" onClick={() => focusThread(focusedParent)}>show parent</button></p>}
     </div>}
     <ul className="min-w-0">

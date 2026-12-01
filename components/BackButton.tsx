@@ -10,9 +10,9 @@ export default function BackButton({ fallback = "/feed", label = "Back" }: { fal
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
-      className="-ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-brand"
+      className="back-btn w-fit"
     >
-      <ArrowLeft className="h-5 w-5" aria-hidden />
+      <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden />
       {label}
     </button>
   );

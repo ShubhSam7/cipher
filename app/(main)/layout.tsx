@@ -2,7 +2,7 @@ import SessionSync from "@/components/SessionSync";
 import Sidebar from "@/components/feed/Sidebar";
 import MobileNav from "@/components/feed/MobileNav";
 import Shortcuts from "@/components/feed/Shortcuts";
-import CreatePostModal from "@/components/feed/CreatePostModal";
+import ComposerDialog from "@/components/home/ComposerDialog";
 import SearchDialog from "@/components/home/SearchDialog";
 import { ViewerProvider } from "@/components/ViewerContext";
 import { getServerSession } from "@/lib/session";
@@ -15,7 +15,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       <div className="app-shell">
         <a
           href="#main"
-          className="sr-only z-50 bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           Skip to content
         </a>
@@ -28,7 +28,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           </main>
         </div>
         <MobileNav />
-        {signedIn && <CreatePostModal />}
+        {signedIn && <ComposerDialog />}
         <SearchDialog />
       </div>
     </ViewerProvider>

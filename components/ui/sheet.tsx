@@ -18,13 +18,13 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r bg-background data-[state=open]:animate-[slide-in-left_160ms_ease-out] data-[state=closed]:animate-[slide-out-left_200ms_ease-in] focus:outline-none motion-reduce:animate-none",
+        "fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r-2 border-[var(--ink)] bg-[var(--paper)] data-[state=open]:animate-[slide-in-left_160ms_ease-out] data-[state=closed]:animate-[slide-out-left_200ms_ease-in] focus:outline-none motion-reduce:animate-none",
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+      <DialogPrimitive.Close className="dialog-close">
         <X className="h-5 w-5" />
         <span className="sr-only">Close menu</span>
       </DialogPrimitive.Close>

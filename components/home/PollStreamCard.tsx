@@ -96,14 +96,14 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
   </div>;
   const multiVote = canVote && poll.allowMultiple && choices.length > 0 && <Button size="sm" className="mt-3" disabled={busy} onClick={() => vote(choices)}>{busy ? "Voting…" : `Vote (${choices.length})`}</Button>;
 
-  if (compact) return <div data-tone="peach">
-    <p className="text-[15px] font-semibold leading-snug"><Link href={`/polls/${poll.id}`} className="hover:underline hover:underline-offset-4">{poll.question}</Link></p>
+  if (compact) return <div data-tone="lavender">
+    <p className="text-[15px] font-extrabold leading-snug"><Link href={`/polls/${poll.id}`} className="hover:underline hover:underline-offset-4">{poll.question}</Link></p>
     {options}{multiVote}
     <p className="poll-foot mono"><span>{votes}</span><span>{poll.hasVoted ? "Vote recorded" : poll.allowMultiple ? "Pick one or more" : "1-click vote"}</span></p>
   </div>;
 
   return (
-    <article className="card" data-tone="peach">
+    <article className="card" data-tone="lavender">
       <header className="card-head">
         <p className="card-meta">
           {variant === "feed" && <UserAvatar handle={poll.creator.user_handle} size="sm" />}
@@ -115,12 +115,12 @@ export default function PollStreamCard({ poll: initial, variant = "feed", canMan
         {variant === "feed" && <span className="type-badge">Poll</span>}
         {variant === "page" && (poll.ended
           ? <span className="type-badge ends-badge">Ended</span>
-          : <span className="type-badge ends-badge"><span className="volt-dot" aria-hidden />Ends in {timeLeft(poll.endsAt)}</span>)}
+          : <span className="type-badge ends-badge" data-tone="lime"><span className="volt-dot" aria-hidden />Ends in {timeLeft(poll.endsAt)}</span>)}
       </header>
       <h3 className="card-title"><Link href={`/polls/${poll.id}`} className="hover:underline hover:underline-offset-4">{poll.question}</Link></h3>
       {options}{multiVote}
       <footer className="poll-card-foot">
-        <span><span className="text-foreground">{votes}</span> · {canVote ? (poll.allowMultiple ? "Pick one or more" : "Anonymous voting") : poll.ended ? "Final results" : "Anonymous voting"}</span>
+        <span><span className="font-bold text-[var(--ink)]">{votes}</span> · {canVote ? (poll.allowMultiple ? "Pick one or more" : "Anonymous voting") : poll.ended ? "Final results" : "Anonymous voting"}</span>
         <span className="flex items-center gap-1">
           {canManage && !poll.ended && <button type="button" className="card-action" disabled={busy} onClick={() => manage("PATCH")}>End</button>}
           {canManage && <button type="button" className="card-action" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete</button>}

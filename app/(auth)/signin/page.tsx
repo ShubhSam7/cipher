@@ -70,7 +70,7 @@ export default function SignInPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {error && (
-          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <div role="alert" className="error-panel text-sm">
             {error}
           </div>
         )}
