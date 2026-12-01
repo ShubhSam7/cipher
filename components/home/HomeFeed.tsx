@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/Button";
 import ControlStrip, { type FeedSort } from "./ControlStrip";
 import ChannelStrip from "./ChannelStrip";
 import { signInHref, useGuestGate, useSignedIn } from "@/components/ViewerContext";
-import Composer from "./Composer";
 import PollStreamCard from "./PollStreamCard";
 import QuestionStreamCard from "./QuestionStreamCard";
 import RightRail from "./RightRail";
@@ -40,11 +39,13 @@ const showsKind = (type: StreamType, kind: StreamItem["kind"]) => type === "all"
 // The page keys this by its filters, so every filter change starts from a fresh first page.
 export default function HomeFeed({ type, sort, range, tag, q, compose = false }: Filters) {
   const router = useRouter();
-  const composerOpen = useUiStore(state => state.isComposerOpen);
-  const setComposerOpen = useUiStore(state => state.setComposerOpen);
+  const openComposer = useUiStore(state => state.openComposer);
+  const created = useUiStore(state => state.createdItems);
   const signedIn = useSignedIn();
   const gate = useGuestGate();
-  useEffect(() => { if (compose && signedIn) setComposerOpen(true); }, [compose, signedIn, setComposerOpen]);
+  const composerMode = type === "polls" ? "poll" : type === "questions" ? "question" : "post";
+  // Older links use ?compose=1 to open the composer.
+  useEffect(() => { if (compose && signedIn) openComposer(composerMode); }, [compose, signedIn, openComposer, composerMode]);
 
   // Guests read one page; after a short look they're sent to sign in.
   useEffect(() => {
@@ -56,7 +57,6 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
     return () => clearTimeout(timer);
   }, [signedIn, router]);
   const [items, setItems] = useState<StreamItem[]>([]);
-  const [created, setCreated] = useState<StreamItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -132,40 +132,40 @@ export default function HomeFeed({ type, sort, range, tag, q, compose = false }:
     <div className="home-grid">
       <div className="home-main">
         <h1 className="sr-only">Home feed</h1>
-        <ControlStrip sort={sort} range={range} query={q} composerOpen={composerOpen} onSort={setFilters} onToggleComposer={() => { if (!gate("post")) setComposerOpen(!composerOpen); }} />
+        <ControlStrip sort={sort} range={range} query={q} onSort={setFilters} onCompose={() => { if (!gate("post")) openComposer(composerMode); }} />
         {!signedIn && <div className="guest-banner" role="note">
           <p><span className="volt-dot" aria-hidden />Guest preview. Read-only: sign in to upvote, reply, vote and post.</p>
-          <span className="flex shrink-0 gap-2"><Link href={signInHref("/feed")} className="cobalt-btn">Sign in</Link><Link href="/signup" className="ghost-btn">Join</Link></span>
+          <span className="flex shrink-0 gap-2"><Link href={signInHref("/feed")} className="btn-dark min-h-9">Sign in</Link><Link href="/signup" className="btn-secondary min-h-9">Join</Link></span>
         </div>}
         <ChannelStrip />
-        {signedIn && composerOpen && <Composer initialMode={type === "polls" ? "poll" : type === "questions" ? "question" : "post"} onClose={() => setComposerOpen(false)}
-          onCreated={item => { setCreated(previous => [item, ...previous]); setComposerOpen(false); }} />}
 
-        {(tag || q) && <div className="search-summary m-4" role="status">
-          <p>{q ? <>Results for <strong>“{q}”</strong>{tag && <> in <span className="hashtag">#{tag}</span></>}</> : <>Tagged <span className="hashtag">#{tag}</span></>}</p>
-          <Link href="/feed" className="flex items-center gap-1 rounded-lg p-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-4 w-4" aria-hidden /> Clear</Link>
-        </div>}
+        <div className="feed-body">
+          {(tag || q) && <div className="search-summary mb-5" role="status">
+            <p>{q ? <>Results for <strong>“{q}”</strong>{tag && <> in <span className="hashtag">#{tag}</span></>}</> : <>Tagged <span className="hashtag">#{tag}</span></>}</p>
+            <Link href="/feed" className="btn-secondary min-h-8 px-3 text-xs"><X className="h-4 w-4" aria-hidden /> Clear</Link>
+          </div>}
 
-        {error && <div role="alert" className="m-4 flex items-center justify-between gap-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">
-          <p>{error}</p><Button variant="outline" size="sm" onClick={() => { setLoading(true); void fetchPage(cursor ?? undefined); }}>Retry</Button>
-        </div>}
+          {error && <div role="alert" className="error-panel mb-5">
+            <p>{error}</p><Button variant="outline" size="sm" onClick={() => { setLoading(true); void fetchPage(cursor ?? undefined); }}>Retry</Button>
+          </div>}
 
-        <div className="stream">
-          {loading && visible.length === 0 && <div aria-busy="true" aria-label="Loading feed">{[0, 1, 2].map(i => <PostSkeleton key={i} />)}</div>}
-          {visible.map(item => <StreamCard key={`${item.kind}:${item.id}`} item={item} />)}
+          <div className="stream">
+            {loading && visible.length === 0 && <div className="stream" aria-busy="true" aria-label="Loading feed">{[0, 1, 2].map(i => <PostSkeleton key={i} />)}</div>}
+            {visible.map(item => <StreamCard key={`${item.kind}:${item.id}`} item={item} />)}
+          </div>
+          {!loading && visible.length === 0 && !error && <EmptyState title={empty.title} body={empty.body} />}
+
+          <div ref={sentinel} />
+          {!signedIn && visible.length > 0 && <div className="guest-end">
+            <p className="serif text-3xl leading-none">There’s more on campus.</p>
+            <p className="text-sm">Sign in with your institute email to keep reading and join the conversation.</p>
+            <span className="flex flex-wrap gap-2"><Link href={signInHref("/feed")} className="btn-primary">Sign in to keep reading</Link><Link href="/signup" className="btn-secondary">Create account</Link></span>
+          </div>}
+          {signedIn && hasMore && visible.length > 0 && <div className="flex justify-center pt-6">
+            <Button variant="outline" onClick={loadMore} disabled={loading || !!error} aria-live="polite">{loading ? "Loading…" : "Load more"}</Button>
+          </div>}
+          {signedIn && !hasMore && visible.length > 0 && <p className="feed-end">You’re all caught up.</p>}
         </div>
-        {!loading && visible.length === 0 && !error && <div className="p-6"><EmptyState title={empty.title} body={empty.body} /></div>}
-
-        <div ref={sentinel} />
-        {!signedIn && visible.length > 0 && <div className="guest-end">
-          <p className="font-display text-xl font-bold tracking-tight">There’s more on campus.</p>
-          <p className="text-sm text-[var(--muted-ink)]">Sign in with your institute email to keep reading and join the conversation.</p>
-          <span className="flex gap-2"><Link href={signInHref("/feed")} className="cobalt-btn">Sign in to keep reading</Link><Link href="/signup" className="ghost-btn">Create account</Link></span>
-        </div>}
-        {signedIn && hasMore && visible.length > 0 && <div className="flex justify-center py-6">
-          <Button variant="outline" onClick={loadMore} disabled={loading || !!error} aria-live="polite">{loading ? "Loading…" : "Load more"}</Button>
-        </div>}
-        {signedIn && !hasMore && visible.length > 0 && <p className="feed-end">You’re all caught up.</p>}
       </div>
       <RightRail />
     </div>

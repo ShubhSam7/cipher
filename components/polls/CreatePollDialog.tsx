@@ -46,8 +46,8 @@ function Form({ draft, onDone }: { draft: PollDraft; onDone: (poll?: PollDTO) =>
 
   return (
     <form className="poll-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <div className="poll-form__head">
-        <DialogTitle className="flex items-center gap-2 text-base font-semibold" data-tone="peach"><span className="tone-dot" aria-hidden />Create a campus poll</DialogTitle>
+      <div className="dialog-strip">
+        <DialogTitle>Create a campus poll</DialogTitle>
         <DialogDescription className="sr-only">Ask a question with up to four options. Voters see live results after they vote.</DialogDescription>
       </div>
       <div className="poll-form__body">
@@ -63,7 +63,7 @@ function Form({ draft, onDone }: { draft: PollDraft; onDone: (poll?: PollDTO) =>
             {options.length > 2 && <button type="button" className="card-action" aria-label={`Remove option ${index + 1}`} onClick={() => setOptions(previous => previous.filter((_, position) => position !== index))}><X aria-hidden /></button>}
           </div>)}
         </div>
-        {options.length < MAX_OPTIONS && <button type="button" className="poll-form__add" data-tone="peach" onClick={() => setOptions(previous => [...previous, ""])}><Plus size={14} aria-hidden />Add option</button>}
+        {options.length < MAX_OPTIONS && <button type="button" className="poll-form__add" onClick={() => setOptions(previous => [...previous, ""])}><Plus size={14} aria-hidden />Add option</button>}
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className="poll-form__label">Community</span>
@@ -79,11 +79,11 @@ function Form({ draft, onDone }: { draft: PollDraft; onDone: (poll?: PollDTO) =>
           </label>
         </div>
         {draft.communitySlug && !community && data && <p className="metadata">Join c/{draft.communitySlug} to post this poll there. It will be campus-wide for now.</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="error-panel text-sm">{error}</p>}
       </div>
       <div className="poll-form__foot">
-        <Button type="button" variant="ghost" size="sm" className="min-h-9" disabled={busy} onClick={() => onDone()}>Cancel</Button>
-        <Button type="submit" size="sm" className="min-h-9" disabled={busy || !question.trim()}>{busy ? "Publishing…" : "Publish poll"}</Button>
+        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => onDone()}>Cancel</Button>
+        <Button type="submit" size="sm" className="font-mono uppercase tracking-wide" disabled={busy || !question.trim()}>{busy ? "Publishing…" : "Publish poll →"}</Button>
       </div>
     </form>
   );

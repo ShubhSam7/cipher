@@ -36,8 +36,8 @@ export default function SavedList() {
 
   return (
     <div className="page-stack">
-      <PageHeader title="Saved" tone="sun" description="Posts you bookmarked. Only you can see this list." />
-      {error && <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-destructive"><p>{error}</p><Button variant="outline" size="sm" onClick={() => { setLoading(true); void load(); }}>Retry</Button></div>}
+      <PageHeader title="Saved" description="Posts you bookmarked. Only you can see this list." />
+      {error && <div role="alert" className="error-panel"><p>{error}</p><Button variant="outline" size="sm" onClick={() => { setLoading(true); void load(); }}>Retry</Button></div>}
       <div className="stream">
         {loading && posts.length === 0 && [0, 1, 2].map(i => <PostSkeleton key={i} />)}
         {posts.map(post => <PostCard key={post.id} post={post} onUnsave={() => setPosts(previous => previous.filter(item => item.id !== post.id))} />)}

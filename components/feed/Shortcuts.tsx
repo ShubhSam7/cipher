@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import { useUiStore } from "@/lib/store/uiStore";
 import { useGuestGate } from "@/components/ViewerContext";
 
 /** N: new post · /: search. Ignored while typing. */
 export default function Shortcuts() {
-  const pathname = usePathname();
-  const router = useRouter();
   const gate = useGuestGate();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -21,8 +18,7 @@ export default function Shortcuts() {
       if (key === "n") {
         event.preventDefault();
         if (gate("post")) return;
-        if (pathname === "/feed") ui.setComposerOpen(!ui.isComposerOpen);
-        else router.push("/feed?compose=1");
+        ui.openComposer();
       } else if (key === "/") {
         event.preventDefault();
         const field = document.getElementById("strip-search") as HTMLInputElement | null;
@@ -31,6 +27,6 @@ export default function Shortcuts() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, router, gate]);
+  }, [gate]);
   return null;
 }

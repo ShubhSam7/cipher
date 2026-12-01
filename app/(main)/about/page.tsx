@@ -13,7 +13,7 @@ export default function AboutPage() {
     <div className="about-page">
       <header className="about-head">
         <p className="landing-kicker">Cipher / About</p>
-        <h1 className="about-title">Your campus.<br /><span className="text-[var(--cobalt)]">Your conversations.</span></h1>
+        <h1 className="about-title">Your campus.<br /><span className="highlight" style={{ ["--hl" as string]: "var(--canvas)" }}>Your conversations.</span></h1>
         <p className="about-lead">The everyday observations. The questions you’ve been sitting on. The conversations that keep going after class. Cipher gives them a space of their own.</p>
       </header>
       <ol>

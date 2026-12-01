@@ -22,7 +22,7 @@ export default function QuestionStreamCard({ question }: { question: StreamQuest
   const share = () => shareLink(href, question.title);
 
   return (
-    <article className="card card--linked card--question" data-tone="lavender">
+    <article className="card card--linked card--question" data-tone="rose">
       <Link href={href} className="absolute inset-0 rounded-2xl" aria-label={`Open question: ${question.title}`} />
       <header className="card-head">
         <p className="card-meta">
@@ -34,7 +34,7 @@ export default function QuestionStreamCard({ question }: { question: StreamQuest
         <span className="type-badge">Question</span>
       </header>
       <h3 className="card-title"><WithHashtags text={question.title} /></h3>
-      {extra && <p className="card-body mt-1 line-clamp-3 text-muted-foreground"><WithHashtags text={extra} /></p>}
+      {extra && <p className="card-body mt-1 line-clamp-3 text-[var(--ink-muted)]"><WithHashtags text={extra} /></p>}
       <div className="card-actions relative z-10">
         <Link href={href} className="card-action" aria-label={`${question.answerCount} ${question.answerCount === 1 ? "answer" : "answers"}`}>
           <MessageCircle aria-hidden /><span className="mono">{question.answerCount}</span>
@@ -42,7 +42,7 @@ export default function QuestionStreamCard({ question }: { question: StreamQuest
         <button type="button" className="card-action" onClick={share} aria-label="Share question"><Share2 aria-hidden /></button>
         <span className="answers-pill">{question.acceptedAnswerId ? "Answered" : question.answerCount ? `${question.answerCount} ${question.answerCount === 1 ? "answer" : "answers"}` : "Unanswered"}</span>
       </div>
-      {question.topAnswer && <p className="top-reply relative z-10"><span>Top reply</span><span><span className="text-muted-foreground">u/{question.topAnswer.author.user_handle}: </span>{question.topAnswer.body}</span></p>}
+      {question.topAnswer && <p className="top-reply relative z-10"><span>Top reply</span><span><span className="font-bold">u/{question.topAnswer.author.user_handle}: </span>{question.topAnswer.body}</span></p>}
     </article>
   );
 }

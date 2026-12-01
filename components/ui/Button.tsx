@@ -5,25 +5,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-none text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 disabled:pointer-events-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-bold disabled:opacity-55 disabled:pointer-events-none",
   {
     variants: {
       variant: {
-        default: "button-primary bg-primary text-primary-foreground hover:bg-[var(--accent-hover)] active:bg-[var(--accent-pressed)]",
-        outline:
-          "border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--cobalt)] hover:text-[var(--cobalt)]",
-        soft: "bg-[var(--tone-soft)] text-[var(--tone-ink)] hover:brightness-95",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "text-[var(--ink)] hover:bg-[var(--surface)] hover:text-[var(--cobalt)]",
-        link: "underline-offset-4 hover:underline text-brand",
-        destructive: "border border-destructive bg-[var(--error-surface)] text-destructive hover:bg-[var(--error-surface)]/80",
+        // Pressable variants get their border, shadow and press physics from globals.css.
+        default: "btn-primary",
+        outline: "btn-secondary",
+        dark: "btn-dark",
+        soft: "btn-secondary bg-[var(--tone-soft)]",
+        secondary: "btn-secondary bg-[var(--paper)]",
+        ghost: "rounded-xl border-2 border-transparent hover:border-[var(--ink)] hover:bg-[var(--paper)]",
+        link: "underline decoration-2 underline-offset-4 hover:bg-[var(--yellow)]",
+        destructive: "btn-secondary bg-[var(--pink)]",
       },
       size: {
-        default: "min-h-11 py-2 px-4",
-        sm: "min-h-11 px-3",
+        default: "min-h-11 px-4",
+        sm: "min-h-10 px-3",
         lg: "min-h-12 px-6 text-base",
-        icon: "h-11 w-11 shrink-0",
+        icon: "h-11 w-11 shrink-0 px-0",
       },
     },
     defaultVariants: {

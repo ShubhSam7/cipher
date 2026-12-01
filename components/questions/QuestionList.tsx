@@ -34,16 +34,16 @@ function QuestionPage({ filter, tag, query, cursor, showMore, onMore }: {
   if (!data || error) return <ResourceState error={error} retry={refresh} />;
 
   return <>
-    {data.questions.map(question => <article key={question.id} className="content-row question-row">
+    {data.questions.map(question => <article key={question.id} className="question-row">
       <div className={`count-tile ${question.acceptedAnswerId ? "count-tile--answered" : !question.answerCount ? "count-tile--none" : ""}`}>
         {question.acceptedAnswerId && <Check size={16} aria-hidden />}
         <strong>{question.answerCount}</strong><span>{question.answerCount === 1 ? "answer" : "answers"}</span>
       </div>
       <div className="min-w-0 space-y-2">
-        <Link href={`/questions/${question.id}`} className="break-words text-lg font-semibold hover:underline">{question.title}</Link>
-        <p className="line-clamp-2 break-words text-sm text-muted-foreground">{question.body}</p>
-        <p className="break-words text-sm text-muted-foreground">
-          <Link href={`/u/${question.author.user_handle}`}>u/{question.author.user_handle}</Link> · <RelativeTime date={question.createdAt} />
+        <Link href={`/questions/${question.id}`} className="question-title block break-words">{question.title}</Link>
+        <p className="line-clamp-2 break-words text-sm text-[var(--ink-muted)]">{question.body}</p>
+        <p className="break-words font-mono text-xs text-[var(--ink-muted)]">
+          <Link href={`/u/${question.author.user_handle}`} className="font-sans text-sm font-extrabold text-[var(--ink)] hover:underline">u/{question.author.user_handle}</Link> · <RelativeTime date={question.createdAt} />
           {question.acceptedAnswerId && <> · <span className="status-badge status-badge--success">Answered</span></>}
         </p>
         <div className="flex flex-wrap gap-2">{question.hashtags.map(hashtag => <Link key={hashtag.id} href={`/questions?${new URLSearchParams({ tag: hashtag.name })}`} className="tag-link">#{hashtag.name}</Link>)}</div>
@@ -71,17 +71,17 @@ export default function QuestionList({ tag, query = "", filter = "all" }: { tag:
   }
 
   return <div className="page-stack" data-tone="sky">
-    <PageHeader title="Questions" tone="sky" doodle="Bulb" description="A fresh perspective is closer than you think." action={<Button onClick={() => setOpen(true)}>Ask a question</Button>} />
+    <PageHeader title="Questions" description="A fresh perspective is closer than you think." action={<Button onClick={() => setOpen(true)}>Ask a question</Button>} />
     <form role="search" aria-label="Search questions" className="discovery-search" onSubmit={event => { event.preventDefault(); navigate(search, filter); }}>
       <SearchInput value={search} onValueChange={setSearch} aria-label="Search question titles and details" placeholder="Search questions" />
-      <Button type="submit" variant="outline" disabled={pending}>{pending ? "Searching…" : "Search"}</Button>
+      <Button type="submit" variant="dark" disabled={pending}>{pending ? "Searching…" : "Search"}</Button>
     </form>
     <div className="discovery-toolbar">
       <SegmentedControl label="Question filters" value={filter} options={[{ value: "all", label: "All" }, { value: "unanswered", label: "Unanswered" }, { value: "answered", label: "Answered" }]} onChange={value => navigate(query, value)} />
-      <p className="metadata">{filter === "answered" ? "Accepted answers" : filter === "unanswered" ? "No answers yet" : "Newest first"}</p>
+      <span className="nb-pill">{filter === "answered" ? "Accepted answers" : filter === "unanswered" ? "No answers yet" : "Newest first"}</span>
     </div>
     {(tag || query) && <div className="search-summary" role="status"><p>{query && <>Matching <strong>“{query}”</strong></>}{tag && <>{query ? " · " : "Tagged "}<strong>#{tag}</strong></>}</p><Link href={`/questions${filter !== "all" ? `?filter=${filter}` : ""}`} className="flex min-h-11 items-center gap-1 text-sm"><X size={16} aria-hidden />Clear</Link></div>}
-    <div aria-busy={pending}>
+    <div className="question-list" aria-busy={pending}>
       <QuestionPage filter={filter} tag={tag} query={query} showMore={!cursors.length} onMore={cursor => setCursors([cursor])} />
       {cursors.map((cursor, index) => <QuestionPage key={cursor} filter={filter} tag={tag} query={query} cursor={cursor} showMore={index === cursors.length - 1} onMore={next => setCursors(previous => previous.includes(next) ? previous : [...previous, next])} />)}
     </div>

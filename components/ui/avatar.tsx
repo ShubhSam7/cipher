@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Identicon } from "./Identicon";
 
-const sizes = { sm: 20, md: 28, lg: 72 } as const;
+const sizes = { sm: 24, md: 28, lg: 64 } as const;
 
 // Every pseudonym is shown as its deterministic geometric identicon.
 export function UserAvatar({

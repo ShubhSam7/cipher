@@ -1,30 +1,37 @@
-# Campus After Hours
+# Cipher design system: Neo-Brutalist / Editorial Pop
 
-Cipher uses one dark theme. The existing app has no light-theme setting. The redesign preserves its routes, API payloads, permissions and data integrations.
+One light theme (dark mode was removed). Canonical tokens and component classes live in `app/globals.css`; component classes sit in `@layer components`, so Tailwind utilities can override them. Routes, API payloads, permissions and data bindings are unchanged by the redesign.
 
-## Foundations
+## Tokens
 
-Canonical colors and component classes are in `app/globals.css`. Use the semantic Tailwind aliases (`background`, `card`, `popover`, `foreground`, `muted-foreground`, `primary`, `input`, `destructive`) rather than page-specific colors. The background is #111310; surfaces #1A1D17 and #24291F; text #F3F1E8 and #ADB4A5; primary actions #D4ED83 with #18200D text. Input borders use the stronger `--control-border`; decorative dividers use `--border-subtle`.
+- **Canvas:** `--canvas #FFFFFF` (main surfaces), `--paper #FAF9F6` (rails, inputs, quiet fills), `--ink #111111`, `--ink-muted #525252`.
+- **Accents:** `--lime #D4F354` (primary actions, active nav, voted/leading poll option), `--yellow #FFE14D` (active tabs, highlights, dialog header strips, OP/HOT pills), `--lavender #C9A7FF` (polls, profile banner), `--sky #A8D8FF` (channel pills, info), `--pink #FFB8D0` (questions, secondary highlight), `--hot #FF2E7E` (stickers only), `--charcoal #191919` (Hot Index, landing spotlight).
+- **Lines and shadows:** `--line` is `2px solid ink`. Hard offset shadows only: `--shadow-sm` 2px (tags, keycaps), `--shadow-md` 3px (buttons, active nav), `--shadow-lg` 4px (cards, rail modules), `--shadow-xl` 6px (dialogs, hero deck, spotlight). No blur, no soft shadows, no gradients except the `.highlight` marker.
+- **Radii:** 12px controls, 16px cards and dialogs, 24px large showcase panels, pills fully rounded.
+- **Type:** Instrument Serif (`--ff-serif`, `font-serif`) for view titles, hero, profile names, pull quotes and big numbers, always at weight 400. Plus Jakarta Sans (`--ff-sans`) for body and UI. JetBrains Mono (`--ff-mono`, `font-mono`) for channel tags, timestamps, counters, keycaps, eyebrows and badges. Font variables are set on `<html>` so the `:root` tokens resolve.
+- **Tones:** `data-tone="lime|peach|lavender|sky|sun|rose|neutral"` sets `--tone-fill` and `--tone-soft` for chips, type badges, composer tabs and banners.
 
-Manrope is loaded once through `next/font` at weights 400, 500, 600 and 700. Use `page-title` for app headings, `section-title` for sections, `content-body` for reading, and `metadata` for timestamps and supporting labels. Body text is 16px/1.55; metadata is 13px. Avoid serif, italic display text and uppercase paragraphs.
+## Press physics
 
-Use 4, 8, 12, 16, 24, 32 and 48px spacing. Controls use 10px radii, panels/dialogs 16px, avatars circles. Chips may be pills. Lucide is the shared icon set. Keep meaningful labels or accessible names on actions.
+Pressable classes (`btn-primary`, `btn-secondary`, `btn-dark`, `btn-pill`, `icon-btn`, `card-action`, `poll-choice`, `sort-tab`, `segmented__option`, `template-btn`, `view-link`, `channel-pill`, `back-btn`, `round-add`, …) set a resting shadow offset `--sh`. Hover moves them by `-1px, -1px` and grows the shadow by 1px; active presses them by `2px, 2px` onto a 1px shadow. Reduced motion disables the movement.
 
-## Shared patterns
+## Layout
 
-- `Button`, `Input`, `Textarea`, `Field`, Radix dialogs, drawers and menus own control behavior and appearance. Primary actions use the default Button variant; secondary actions use outline or ghost. Avoid per-page primary button overrides.
-- `page-stack` controls a 700px reading column. `page-header`, `page-description`, `panel`, `content-row`, `filter-tabs`, `tag-link`, `status-badge`, `feedback-panel` and `empty-state` are reusable hierarchy and state patterns.
-- The desktop shell has a 200px navigation rail and a reading/discovery grid. Discovery relocates below 1200px. Tablet navigation compacts at 1023px; below 768px it is a focus-managed drawer. Mobile content uses 16px gutters.
-- Posts and replies use flat rows with subtle separators. Composer, polls and dialogs use contained surfaces. Reply indentation stays shallow on mobile.
-- Polls display only confirmed API state. Results remain hidden until closing. Search is explicitly hashtag search. Question filters mean all questions or those with no answers; accepted-answer status comes from the API.
-- Public illustrative posts are labeled and contain no fabricated live activity counts. Public handles are pseudonyms; accounts remain connected to institute email. Do not promise complete anonymity.
+- **App shell:** a 240px paper left rail (brand, Views, Channels, profile card), a white center column and a 310px paper right rail. Both rails are `sticky top-0 h-dvh`. There is no top bar. The right rail hides below 1280px; the left rail becomes the mobile capsule nav and drawer below 1024px.
+- **Center column:** a sticky control strip (sort tabs, search with `/` keycap, `+ New Post` with `N` keycap) above `.feed-body` (max 672px) holding `.stream` cards with 20px gaps.
+- **Views:** `PageHeader` renders a serif title, subtitle and right-aligned action; pass `strip` for the full-bleed bordered variant used on Polls.
+- **Composer:** a single `ComposerDialog` (Post / Question / Poll, channel select, poll options, `#tags`), opened by `N`, `+ New Post`, the profile prompt bar and the mobile `+`. Tags are appended to the text, so the server keeps parsing hashtags from content. New items flow into `uiStore.createdItems`.
 
-## Interaction and accessibility
+## Honesty rules
 
-Key controls have 44px minimum targets. Keyboard focus uses pale lime with an offset. Selected navigation has both a surface change and an indicator; filter buttons expose pressed state; polls retain native labeled radio/checkbox inputs. Errors have text and alert semantics. Radix handles dialog trapping and Escape; the mobile drawer returns focus to its opener. Respect reduced motion, native scrolling, safe areas and dynamic viewport height.
+- Landing metrics show the live user count from the database, never an invented number. Pull quotes are labelled "illustrative", and the hero deck cards are labelled "Sample".
+- The landing verify modal checks the address shape, then the supported-branch pattern (`iiitnEmailPattern`), and hands off to the existing `/signup?email=` OTP flow. Handles are chosen at signup; the modal shows an example alias only.
+- Polls display only confirmed API state. Public handles are pseudonyms; accounts stay linked to an institute email, so don't promise complete anonymity.
+
+## Accessibility
+
+Focus is a 2px ink outline with a 3px offset. Selected navigation uses `aria-current` with a fill and a shadow. Filter tabs expose pressed or selected state. Dialogs use Radix for focus trapping and Escape. Key controls keep 32–44px targets, and the layout has no horizontal scroll at 390px.
 
 ## Local review
 
-`CIPHER_BUILD_DIR=.next-review node node_modules/next/dist/bin/next dev --port 3100` runs an isolated review server alongside another Next instance. `.next-review` is excluded from Git, ESLint and Tailwind scanning. The default build directory remains `.next`.
-
-No backend or schema changes are part of this redesign. Authenticated mutation checks require disposable test data; do not use real campus posts to test the interface.
+`CIPHER_BUILD_DIR=.next-review node node_modules/next/dist/bin/next dev --port 3100` runs an isolated review server alongside another Next instance.
